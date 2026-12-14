@@ -239,7 +239,8 @@ class CreateTournamentFormTest extends IntegrationTestCase {
 		self::assertSame(20, $boot['registration_close_minutes']);
 		self::assertSame(3, $boot['default_level']);
 		self::assertSame(['level' => 3, 'name' => 'БТР'], $boot['levels'][2]);
-		self::assertCount(6, $boot['levels']);
+		self::assertCount(7, $boot['levels']);
+		self::assertSame(['level' => 3.5, 'name' => 'Тяжёлый БТР'], $boot['levels'][3]);
 		self::assertSame('2026-11-09 15:00:00', $boot['now_msk'], 'Moscow time, UTC+3');
 		self::assertSame('2026-11-10', $boot['default_date']);
 		self::assertSame('20:00', $boot['default_time']);

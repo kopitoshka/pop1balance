@@ -13,42 +13,42 @@ use P1Bot\Support\RuPlural;
 class LevelLimitExceeded extends DomainError {
 
 	/**
-		@param list<array{label: string, level: int, explicit: bool}> $breakdown
+		@param list<array{label: string, level: int|float, explicit: bool}> $breakdown
 	*/
 	public function __construct(
-		public int $team_points,
-		public int $max_points,
+		public int|float $team_points,
+		public int|float $max_points,
 		public array $breakdown = [],
 	) {
 		if ($breakdown === []) {
 			$excess = $team_points - $max_points;
 			parent::__construct(sprintf(
-				'Сумма уровней команды %d, а лимит турнира %d: перебор на %d %s.',
-				$team_points,
-				$max_points,
-				$excess,
+				'Сумма уровней команды %s, а лимит турнира %s: перебор на %s %s.',
+				Levels::format($team_points),
+				Levels::format($max_points),
+				Levels::format($excess),
 				RuPlural::points($excess),
 			));
 			return;
 		}
 		$parts = [];
 		foreach ($breakdown as $row) {
-			$bit = sprintf('%s %d', $row['label'], $row['level']);
+			$bit = sprintf('%s %s', $row['label'], Levels::format($row['level']));
 			if (!$row['explicit']) {
-				$bit .= sprintf(' — уровень не задан, считаю %d', Levels::DEFAULT);
+				$bit .= sprintf(' — уровень не задан, считаю %s', Levels::format(Levels::DEFAULT));
 			}
 			$parts[] = $bit;
 		}
 		parent::__construct(sprintf(
-			'Команда набирает %d %s (%s), а лимит турнира %d.',
-			$team_points,
+			'Команда набирает %s %s (%s), а лимит турнира %s.',
+			Levels::format($team_points),
 			RuPlural::points($team_points),
 			implode(', ', $parts),
-			$max_points,
+			Levels::format($max_points),
 		));
 	}
 
-	public function excess(): int {
-		return $this->team_points - $this->max_points;
+	public function excess(): int|float {
+		return Levels::value($this->team_points - $this->max_points);
 	}
 }

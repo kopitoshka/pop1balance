@@ -140,7 +140,7 @@ class WebAppPicker {
 		@param list<int> $player_ids
 		@return array{ok: true, close: true}
 	*/
-	public function submit(string $init_data, string $token, array $player_ids, ?int $level): array {
+	public function submit(string $init_data, string $token, array $player_ids, int|float|null $level): array {
 		[$actor, $ctx] = $this->authorize($init_data, $token);
 		$ids = [];
 		foreach ($player_ids as $id) {
@@ -179,7 +179,7 @@ class WebAppPicker {
 		return [$actor, $ctx];
 	}
 
-	protected function submitLevel(Player $actor, int $chat_id, int $player_id, ?int $level, bool $can_set): void {
+	protected function submitLevel(Player $actor, int $chat_id, int $player_id, int|float|null $level, bool $can_set): void {
 		$player = $this->players->find($player_id);
 		if ($player === null) {
 			throw new ValidationError('Такого игрока я не знаю.');
@@ -192,10 +192,9 @@ class WebAppPicker {
 			}
 			$this->balances->setLevel($chat_id, $actor->id, $player->id, $level);
 			$text = sprintf(
-				'Записала: %s — %s (%d).',
+				'Записала: %s — %s.',
 				Html::e($player->plainLabel()),
-				Levels::name($level),
-				$level,
+				Levels::label($level),
 			);
 			$this->api->sendMessage($chat_id, $text);
 			return;
@@ -205,21 +204,16 @@ class WebAppPicker {
 		$own = $player->id === $actor->id;
 		if ($explicit === null) {
 			$text = $own
-				? sprintf(
-					'Уровень ещё не ставили — пока считаю %s (%d).',
-					Levels::name(Levels::DEFAULT),
-					Levels::DEFAULT,
-				)
+				? sprintf('Уровень ещё не ставили — пока считаю %s.', Levels::label(Levels::DEFAULT))
 				: sprintf(
-					'%s — уровень ещё не ставили, считаю %s (%d).',
+					'%s — уровень ещё не ставили, считаю %s.',
 					Html::e($player->plainLabel()),
-					Levels::name(Levels::DEFAULT),
-					Levels::DEFAULT,
+					Levels::label(Levels::DEFAULT),
 				);
 		} else {
 			$text = $own
-				? sprintf('Твой уровень: %s (%d)', Levels::name($explicit), $explicit)
-				: sprintf('%s — %s (%d)', Html::e($player->plainLabel()), Levels::name($explicit), $explicit);
+				? sprintf('Твой уровень: %s', Levels::label($explicit))
+				: sprintf('%s — %s', Html::e($player->plainLabel()), Levels::label($explicit));
 		}
 		if ($can_set && $this->access->isSuper($actor->id)) {
 			$text .= "\nПоставить: /level " . Html::e($player->mention()) . ' 4';
@@ -279,11 +273,11 @@ class WebAppPicker {
 	}
 
 	/**
-		@return list<array{level: int, name: string}>
+		@return list<array{level: int|float, name: string}>
 	*/
 	protected function levelOptions(): array {
 		$out = [];
-		foreach (Levels::all() as $level => $name) {
+		foreach (Levels::all() as [$level, $name]) {
 			$out[] = ['level' => $level, 'name' => $name];
 		}
 		return $out;

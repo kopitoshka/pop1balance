@@ -126,7 +126,7 @@ class PlayerForm {
 		$scale_id = $this->balances->viewScaleId();
 		$explicit = $scale_id === null ? null : $this->balances->explicitLevel($scale_id, $player->id);
 		$levels = [];
-		foreach (Levels::all() as $level => $name) {
+		foreach (Levels::all() as [$level, $name]) {
 			$levels[] = ['level' => $level, 'name' => $name];
 		}
 		return [

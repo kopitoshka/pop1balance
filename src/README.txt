@@ -125,7 +125,7 @@ Domain/ — бизнес-правила
     NickService.php
         Игровые ники (IGN)
     Levels.php
-        Уровни игроков 1–6 (имена из config
+        Уровни игроков 1, 2, 3, 3.5, 4, 5, 6 (имена из config
         tournament.level_names) и разбор уровня турнира
     TournamentMaps.php
         Карты турнира: Classic, Evolving, Phoenix, custom

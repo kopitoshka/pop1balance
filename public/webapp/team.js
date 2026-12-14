@@ -65,6 +65,9 @@
 
 	// Russian plural: forms = [1 балл, 2 балла, 5 баллов].
 	function plural(n, forms) {
+		if (n !== Math.floor(n)) {
+			return forms[1];
+		}
 		var a = Math.abs(n) % 100;
 		var b = a % 10;
 		if (a >= 11 && a <= 14) {
@@ -77,6 +80,11 @@
 			return forms[1];
 		}
 		return forms[2];
+	}
+
+	// Points as people read them: a half point with a comma («3,5»).
+	function fmt(n) {
+		return String(n).replace('.', ',');
 	}
 
 	function node(tag, cls, text) {
@@ -172,7 +180,7 @@
 	}
 
 	function levelText(card) {
-		return card.level_name + ' (' + card.level + ')';
+		return card.level_name + ' (' + fmt(card.level) + ')';
 	}
 
 	function setError(target, message) {
@@ -362,22 +370,22 @@
 		el.sum.textContent = '';
 		el.sum.appendChild(node('span', '', 'Сумма уровней'));
 		if (max === null) {
-			el.sum.appendChild(node('span', '', sum + ' · без лимита'));
+			el.sum.appendChild(node('span', '', fmt(sum) + ' · без лимита'));
 			el.bar.hidden = true;
 			return;
 		}
 		var over = sum > max;
-		el.sum.appendChild(node('span', over ? 'bad' : 'okc', sum + ' из ' + max + (over ? ' ⚠️ выше уровня' : ' ✓')));
+		el.sum.appendChild(node('span', over ? 'bad' : 'okc', fmt(sum) + ' из ' + fmt(max) + (over ? ' ⚠️ выше уровня' : ' ✓')));
 		el.bar.hidden = false;
 		el.bar.classList.toggle('over', over);
 		el.bar_fill.style.width = Math.min(100, Math.round(sum * 100 / max)) + '%';
 		if (over && worseThanSaved()) {
 			var excess = sum - max;
-			setError(el.roster_error, 'Перебор на ' + excess + ' ' + plural(excess, ['балл', 'балла', 'баллов'])
-				+ ': лимит турнира ' + max + '. Убери игрока или замени на игрока пониже уровнем.');
+			setError(el.roster_error, 'Перебор на ' + fmt(excess) + ' ' + plural(excess, ['балл', 'балла', 'баллов'])
+				+ ': лимит турнира ' + fmt(max) + '. Убери игрока или замени на игрока пониже уровнем.');
 			el.roster_error.dataset.live = '1';
 		} else if (over) {
-			setError(el.roster_error, '⚠️ выше уровня: ' + sum + ' из ' + max
+			setError(el.roster_error, '⚠️ выше уровня: ' + fmt(sum) + ' из ' + fmt(max)
 				+ '. Сохранить можно, если не набирать ещё больше баллов.');
 			el.roster_error.dataset.live = '1';
 		} else if (el.roster_error.dataset.live === '1') {

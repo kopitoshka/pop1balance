@@ -30,7 +30,7 @@ class TournamentRepository {
 
 	/**
 		@param array{chat_id: ?int, organizer_id: int, title: string, starts_at: DateTimeImmutable, team_size: int,
-		    balance_id: ?int, reference_team: ?string, max_points: ?int, max_players: int, status: string,
+		    balance_id: ?int, reference_team: ?string, max_points: int|float|null, max_players: int, status: string,
 		    map: ?string, description: ?string} $data
 	*/
 	public function create(array $data, DateTimeImmutable $now): Tournament {

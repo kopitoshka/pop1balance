@@ -93,17 +93,16 @@ class PendingPlayerRunner {
 				$own = $chosen->id === $actor->id;
 				if ($explicit === null) {
 					return $own
-						? sprintf('Уровень ещё не ставили — пока считаю %s (%d).', Levels::name(Levels::DEFAULT), Levels::DEFAULT)
+						? sprintf('Уровень ещё не ставили — пока считаю %s.', Levels::label(Levels::DEFAULT))
 						: sprintf(
-							'%s — уровень ещё не ставили, считаю %s (%d).',
+							'%s — уровень ещё не ставили, считаю %s.',
 							Html::e($chosen->plainLabel()),
-							Levels::name(Levels::DEFAULT),
-							Levels::DEFAULT,
+							Levels::label(Levels::DEFAULT),
 						);
 				}
 				return $own
-					? sprintf('Твой уровень: %s (%d)', Levels::name($explicit), $explicit)
-					: sprintf('%s — %s (%d)', Html::e($chosen->plainLabel()), Levels::name($explicit), $explicit);
+					? sprintf('Твой уровень: %s', Levels::label($explicit))
+					: sprintf('%s — %s', Html::e($chosen->plainLabel()), Levels::label($explicit));
 
 			case 'level_set':
 				if (!$this->access->isSuper($actor->id)) {
@@ -111,15 +110,14 @@ class PendingPlayerRunner {
 						$chosen->id === $actor->id ? AccessPolicy::LEVEL_SELF : AccessPolicy::LEVELS_OWNER_ONLY,
 					);
 				}
-				$level = (int) ($action['level'] ?? 0);
+				$level = Levels::value($action['level'] ?? 0);
 				$balance_id = isset($action['balance_id']) ? (int) $action['balance_id'] : null;
 				$group_id = isset($action['group_id']) ? (int) $action['group_id'] : $chat_id;
 				$this->balances->setLevel($group_id, $actor->id, $chosen->id, $level, $balance_id);
 				return sprintf(
-					'Записала: %s — %s (%d).',
+					'Записала: %s — %s.',
 					Html::e($chosen->mention()),
-					Levels::name($level),
-					$level,
+					Levels::label($level),
 				);
 
 			case 'nick_show':

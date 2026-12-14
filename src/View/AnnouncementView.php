@@ -48,7 +48,7 @@ class AnnouncementView {
 
 	/**
 		@param array<int, Player> $players player_id => player, for everyone in the lineup and the organizer
-		@param array<int, int> $levels player_id => effective level (missing = Levels::DEFAULT)
+		@param array<int, int|float> $levels player_id => effective level (missing = Levels::DEFAULT)
 	*/
 	public function __construct(
 		protected string $bot_username,
@@ -329,7 +329,7 @@ class AnnouncementView {
 
 	protected function teamBlock(TeamEntry $entry, Tournament $t, string $status = ''): string {
 		$points = $this->pointsOf($entry);
-		$limit = $t->hasLevelLimit() ? (int) $t->max_points : null;
+		$limit = $t->hasLevelLimit() ? $t->max_points : null;
 		$over = $limit !== null && $points > $limit;
 		$name = $entry->team->isRegistered() ? Html::b($entry->team->name) : Html::e($entry->team->name);
 		$bits = [TeamLetters::stored($entry->team->letter) . $name];
@@ -343,16 +343,16 @@ class AnnouncementView {
 	/**
 		«lvl.11 ⚠️ выше уровня». $limit is kept for callers; the number itself is no longer shown.
 	*/
-	public static function pointsLabel(int $points, ?int $limit, bool $over): string {
+	public static function pointsLabel(int|float $points, int|float|null $limit, bool $over): string {
 		unset($limit);
-		$text = 'lvl.' . $points;
+		$text = 'lvl.' . Levels::format($points);
 		if ($over) {
 			$text .= ' ' . self::OVER_LIMIT;
 		}
 		return $text;
 	}
 
-	protected function pointsOf(TeamEntry $entry): int {
+	protected function pointsOf(TeamEntry $entry): int|float {
 		$levels = [];
 		foreach ($entry->members as $member) {
 			$levels[] = $this->levels[$member->player_id] ?? Levels::DEFAULT;

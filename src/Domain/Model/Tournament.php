@@ -21,7 +21,7 @@ class Tournament {
 		public int $team_size,
 		public ?int $balance_id,
 		public ?string $reference_team,
-		public ?int $max_points,
+		public int|float|null $max_points,
 		public int $max_players,
 		public string $status,
 		public ?int $announce_msg_id,
@@ -52,7 +52,7 @@ class Tournament {
 			(int) $row['team_size'],
 			$row['balance_id'] === null ? null : (int) $row['balance_id'],
 			$row['reference_team'] === null ? null : (string) $row['reference_team'],
-			$row['max_points'] === null ? null : (int) $row['max_points'],
+			$row['max_points'] === null ? null : Levels::value($row['max_points']),
 			(int) $row['max_players'],
 			TournamentStatus::assertValid((string) $row['status']),
 			$row['announce_msg_id'] === null ? null : (int) $row['announce_msg_id'],
@@ -80,13 +80,13 @@ class Tournament {
 		if ($levels !== null) {
 			return Levels::averageLevel(array_sum($levels), count($levels));
 		}
-		return Levels::averageLevel((int) $this->max_points, $this->team_size);
+		return Levels::averageLevel($this->max_points, $this->team_size);
 	}
 
 	/**
 		Per-player levels of the reference team, or null when the limit is a plain total.
 
-		@return list<int>|null
+		@return list<int|float>|null
 	*/
 	protected function referenceLevels(): ?array {
 		if ($this->reference_team === null || $this->reference_team === '') {
@@ -108,7 +108,7 @@ class Tournament {
 		if (!$this->hasLevelLimit()) {
 			return 'без ограничения по уровню';
 		}
-		return 'Макс. уровень: ' . (int) $this->max_points;
+		return 'Макс. уровень: ' . Levels::format($this->max_points);
 	}
 
 	public function isRegistrationOpen(): bool {

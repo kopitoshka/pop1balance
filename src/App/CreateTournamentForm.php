@@ -299,7 +299,7 @@ class CreateTournamentForm {
 	protected function settings(): array {
 		$now_msk = $this->clock->now()->setTimezone(MoscowTime::zone());
 		$levels = [];
-		foreach (Levels::all() as $level => $name) {
+		foreach (Levels::all() as [$level, $name]) {
 			$levels[] = ['level' => $level, 'name' => $name];
 		}
 		return [
@@ -453,7 +453,7 @@ class CreateTournamentForm {
 		$image_plan = $this->imagePlan($input, $ctx['payload']);
 		$summary = $this->summary($form);
 		$level_same = $form->team_size === $t->team_size
-			&& $form->reference_team === ($t->reference_team ?? ($t->max_points !== null ? (string) $t->max_points : null));
+			&& $form->reference_team === ($t->reference_team ?? ($t->max_points !== null ? Levels::key($t->max_points) : null));
 		$published = $t->status !== TournamentStatus::DRAFT;
 		$start_same = $form->starts_at_msk === MoscowTime::toInput($t->starts_at);
 		$edit = new EditTournament(
@@ -758,9 +758,9 @@ class CreateTournamentForm {
 			}
 			$levels = [];
 			foreach (array_values($raw) as $value) {
-				$level = self::intValue($value);
+				$level = self::pointsValue($value);
 				if ($level === null || !Levels::isValid($level)) {
-					$errors['level'] = sprintf('Уровень игрока — от %d до %d', Levels::MIN, Levels::MAX);
+					$errors['level'] = sprintf('Уровень игрока — от %d до %d (есть и 3,5)', Levels::MIN, Levels::MAX);
 					return null;
 				}
 				$levels[] = $level;
@@ -768,14 +768,14 @@ class CreateTournamentForm {
 			return Levels::formatReferenceTeam($levels);
 		}
 		if ($mode === 'sum') {
-			$points = self::intValue($input['points'] ?? null);
+			$points = self::pointsValue($input['points'] ?? null);
 			$min = $team_size * Levels::MIN;
 			$max = Levels::maxTeamPoints($team_size);
-			if ($points === null || $points < $min || $points > $max) {
-				$errors['level'] = sprintf('Сумма баллов для этой команды — от %d до %d', $min, $max);
+			if ($points === null || fmod($points * 2, 1) !== 0.0 || $points < $min || $points > $max) {
+				$errors['level'] = sprintf('Сумма баллов для этой команды — от %s до %s (можно с половинкой)', Levels::format($min), Levels::format($max));
 				return null;
 			}
-			return (string) $points;
+			return Levels::key($points);
 		}
 		$errors['level'] = 'Выбери, как задать уровень: по игрокам или суммой';
 		return null;
@@ -913,7 +913,7 @@ class CreateTournamentForm {
 	protected function summary(CreateTournament $c): string {
 		$points = $c->reference_team;
 		if ($points !== null && str_contains($points, ',')) {
-			$points = (string) Levels::teamPoints(array_map('intval', explode(',', $points)));
+			$points = Levels::key(Levels::teamPoints(Levels::parseReferenceTeam($points)));
 		}
 		return sprintf(
 			'%s, %s, %s МСК, игроков в команде: %d, Макс. уровень: %s, лимит: %d',
@@ -924,6 +924,19 @@ class CreateTournamentForm {
 			(string) ($points ?? 'не задан'),
 			(int) $c->max_players,
 		);
+	}
+
+	/**
+		Points as typed or sent by the form: 4, 3.5, "3,5", "10.5". Null when it is not a number.
+	*/
+	protected static function pointsValue(mixed $value): int|float|null {
+		if (is_int($value) || is_float($value)) {
+			return Levels::value($value);
+		}
+		if (is_string($value) && preg_match('/^\s*(\d{1,9}(?:[.,]\d{1,2})?)\s*$/', $value, $m) === 1) {
+			return Levels::value(str_replace(',', '.', $m[1]));
+		}
+		return null;
 	}
 
 	protected static function intValue(mixed $value): ?int {

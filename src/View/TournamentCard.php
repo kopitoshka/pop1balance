@@ -34,7 +34,7 @@ class TournamentCard {
 		if ($t->max_points !== null) {
 			$lines[] = '⚖️ ' . Html::e($t->levelLabel());
 			if ($t->reference_team !== null) {
-				$levels = array_map('intval', explode(',', $t->reference_team));
+				$levels = Levels::parseReferenceTeam($t->reference_team);
 				$lines[] = '📊 По игрокам: ' . Html::e(Levels::describeReferenceTeam($levels));
 			}
 		} else {

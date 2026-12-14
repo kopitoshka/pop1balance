@@ -56,7 +56,7 @@ class PlayerAdmin {
 	}
 
 	/**
-		Saves the changed fields of the card. Keys of $form: ign (empty clears), level (1–6, null
+		Saves the changed fields of the card. Keys of $form: ign (empty clears), level (1–6 incl. 3.5, null
 		removes the rating), username (empty clears), preferred_team_name (empty clears),
 		confirm_unbind (bool). A missing key leaves that field as it is. All wrong fields are
 		reported together (FieldError); nothing is saved then.
@@ -179,10 +179,10 @@ class PlayerAdmin {
 				if ($current !== null) {
 					$changes['level'] = null;
 				}
-			} elseif (!is_numeric($level) || !Levels::isValid((int) $level)) {
-				$errors['level'] = 'Уровень — число от 1 до 6 или «нет».';
-			} elseif ((int) $level !== $current) {
-				$changes['level'] = (int) $level;
+			} elseif (!is_numeric($level) || !Levels::isValid(Levels::value($level))) {
+				$errors['level'] = 'Уровень — число от 1 до 6 (есть и 3,5) или «нет».';
+			} elseif (Levels::value($level) !== $current) {
+				$changes['level'] = Levels::value($level);
 			}
 		}
 

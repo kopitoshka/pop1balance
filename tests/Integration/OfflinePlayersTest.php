@@ -296,7 +296,7 @@ class OfflinePlayersTest extends IntegrationTestCase {
 	public function testUsernameOnlyPlayerIsTargetableByUsername(): void {
 		$this->say($this->owner, '/addplayer @offline_owl');
 		$owl = $this->app->players->findByUsername('offline_owl');
-		self::assertSame('Записала: @offline_owl — Вертолёт (4).', $this->say($this->owner, '/level @offline_owl 4'));
+		self::assertSame('Записала: @offline_owl — Полутанк (4).', $this->say($this->owner, '/level @offline_owl 4'));
 		self::assertSame(4, $this->app->balances->levelOf($this->app->balances->findDefault()->id, $owl->id));
 		self::assertSame('Поставила ник «Сова» игроку @offline_owl.', $this->say($this->owner, '/nick @offline_owl Сова'));
 		self::assertSame(1, (int) $this->db->fetchValue("SELECT COUNT(*) FROM players WHERE username = 'offline_owl'"));

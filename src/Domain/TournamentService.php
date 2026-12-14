@@ -150,7 +150,7 @@ class TournamentService {
 						));
 					}
 					// Only the scale changes: keep the current level.
-					$level = $t->reference_team ?? ($t->max_points !== null ? (string) $t->max_points : null);
+					$level = $t->reference_team ?? ($t->max_points !== null ? Levels::key($t->max_points) : null);
 				}
 				[$balance_id, $reference, $max_points] = $this->levelLimit(
 					$level,

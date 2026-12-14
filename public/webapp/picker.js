@@ -45,6 +45,11 @@
 		});
 	}
 
+	// A half point with a comma («3,5»).
+	function fmt(n) {
+		return String(n).replace('.', ',');
+	}
+
 	function selectedIds() {
 		return Object.keys(state.selected).map(function (k) { return parseInt(k, 10); });
 	}
@@ -105,7 +110,7 @@
 			if (p.ign && p.label && p.label !== p.ign) {
 				// label already "IGN (@user)" — skip duplicate
 			}
-			var level = (p.level_name || '') + ' (' + p.level + ')' + (p.level_explicit ? '' : ', по умолчанию');
+			var level = (p.level_name || '') + ' (' + fmt(p.level) + ')' + (p.level_explicit ? '' : ', по умолчанию');
 			row.innerHTML =
 				'<span class="mark"></span>' +
 				'<div class="meta"><div class="ign"></div><div class="sub"></div></div>' +
@@ -137,7 +142,7 @@
 			var b = document.createElement('button');
 			b.type = 'button';
 			b.className = 'chip' + (state.level === opt.level ? ' on' : '');
-			b.textContent = opt.name + ' (' + opt.level + ')';
+			b.textContent = opt.name + ' (' + fmt(opt.level) + ')';
 			b.addEventListener('click', function () {
 				state.level = opt.level;
 				renderLevels();

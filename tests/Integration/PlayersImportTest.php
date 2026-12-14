@@ -55,7 +55,7 @@ class PlayersImportTest extends IntegrationTestCase {
 		self::assertStringContainsString('<a href="https://t.me/new_guy">@new_guy</a> — БТР (3)', $reply);
 		self::assertStringContainsString('Тихий Охотник — БТР (3)', $reply);
 		self::assertStringContainsString('<b>Обновила</b> (1):', $reply);
-		self::assertStringContainsString('Petya (@petya)</a> — Танк (5) → Вертолёт (4)', $reply);
+		self::assertStringContainsString('Petya (@petya)</a> — Танк (5) → Полутанк (4)', $reply);
 		self::assertStringContainsString('Пропустила 2 строки (игрок уже есть и уровень не менялся).', $reply);
 		self::assertStringContainsString('• «Stas 66» — уровень должен быть от 1 до 6, а указан 66.', $reply);
 		self::assertNull($this->app->players->findByIgnNorm('stas'), 'an error line changes nothing');
@@ -125,7 +125,7 @@ class PlayersImportTest extends IntegrationTestCase {
 
 		$reply = $this->say($this->owner, "Ждун 4");
 		self::assertStringContainsString('<b>Добавила</b> (1):', $reply);
-		self::assertStringContainsString('Ждун — Вертолёт (4)', $reply);
+		self::assertStringContainsString('Ждун — Полутанк (4)', $reply);
 		self::assertNotNull($this->app->players->findByIgnNorm('ждун'));
 	}
 

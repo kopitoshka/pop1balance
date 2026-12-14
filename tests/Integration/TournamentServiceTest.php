@@ -22,7 +22,7 @@ class TournamentServiceTest extends IntegrationTestCase {
 			'  Субботний кубок ',
 			'2026-11-14 19:00',
 			3,
-			'БТР, БТР, Вертолёт',
+			'БТР, БТР, Полутанк',
 		));
 
 		self::assertSame('Субботний кубок', $t->title);

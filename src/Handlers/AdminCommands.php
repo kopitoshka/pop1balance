@@ -560,15 +560,14 @@ class AdminCommands {
 		}
 		$level = Levels::parse(implode('', $tokens));
 		if ($level === null) {
-			throw new ValidationError('Уровень от 1 до 6 или название: ' . self::levelsHint());
+			throw new ValidationError('Уровень от 1 до 6 (есть и 3,5) или название: ' . self::levelsHint());
 		}
 
 		$this->balances->setLevel($ctx->groupId(), $ctx->actor->id, $player->id, $level, $balance_id);
 		return sprintf(
-			'Записала: %s — %s (%d).',
+			'Записала: %s — %s.',
 			Html::e($player->plainLabel()),
-			Levels::name($level),
-			$level,
+			Levels::label($level),
 		);
 	}
 
@@ -593,21 +592,16 @@ class AdminCommands {
 		$explicit = $this->balances->explicitLevel($scale_id, $player->id);
 		if ($explicit === null) {
 			$body = $own
-				? sprintf(
-					'Уровень ещё не ставили — пока считаю %s (%d).',
-					Levels::name(Levels::DEFAULT),
-					Levels::DEFAULT,
-				)
+				? sprintf('Уровень ещё не ставили — пока считаю %s.', Levels::label(Levels::DEFAULT))
 				: sprintf(
-					'%s — уровень ещё не ставили, считаю %s (%d).',
+					'%s — уровень ещё не ставили, считаю %s.',
 					Html::e($player->plainLabel()),
-					Levels::name(Levels::DEFAULT),
-					Levels::DEFAULT,
+					Levels::label(Levels::DEFAULT),
 				);
 		} else {
 			$body = $own
-				? sprintf('Твой уровень: %s (%d)', Levels::name($explicit), $explicit)
-				: sprintf('%s — %s (%d)', Html::e($player->plainLabel()), Levels::name($explicit), $explicit);
+				? sprintf('Твой уровень: %s', Levels::label($explicit))
+				: sprintf('%s — %s', Html::e($player->plainLabel()), Levels::label($explicit));
 		}
 		return $body . $this->levelFooter($ctx->is_super, $ctx->isPrivate());
 	}
@@ -640,10 +634,9 @@ class AdminCommands {
 		$lines = ['📊 <b>Уровни игроков</b>'];
 		foreach ($rows as $row) {
 			$lines[] = sprintf(
-				'• %s — %s (%d)',
+				'• %s — %s',
 				$row['label'],
-				Levels::name($row['level']),
-				$row['level'],
+				Levels::label($row['level']),
 			);
 		}
 		if ($total > self::LEVEL_ALL_LIMIT) {
@@ -841,8 +834,8 @@ class AdminCommands {
 
 	protected static function levelsHint(): string {
 		$parts = [];
-		foreach (Levels::all() as $level => $name) {
-			$parts[] = "$level — $name";
+		foreach (Levels::all() as [$level, $name]) {
+			$parts[] = Levels::format($level) . ' — ' . $name;
 		}
 		return implode(', ', $parts);
 	}

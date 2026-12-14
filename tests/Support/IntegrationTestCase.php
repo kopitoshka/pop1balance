@@ -347,7 +347,7 @@ abstract class IntegrationTestCase extends TestCase {
 	/**
 		Owner sets a level in the default scale.
 	*/
-	protected function rate(Player $player, int $level): void {
+	protected function rate(Player $player, int|float $level): void {
 		$this->app->balances->setLevel(self::CHAT_ID, $this->owner->id, $player->id, $level);
 	}
 

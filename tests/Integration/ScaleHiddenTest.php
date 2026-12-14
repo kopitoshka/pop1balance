@@ -106,7 +106,7 @@ class ScaleHiddenTest extends IntegrationTestCase {
 		self::assertSame(5, $this->app->balances->levelOf($this->app->balances->findDefault()->id, $vasya->id));
 
 		$this->dispatch($this->privateMessage($this->owner, '/level 4'));
-		self::assertSame('Записала: ' . $this->owner->plainLabel() . ' — Вертолёт (4).', $this->http->lastText());
+		self::assertSame('Записала: ' . $this->owner->plainLabel() . ' — Полутанк (4).', $this->http->lastText());
 		self::assertSame(4, $this->app->balances->levelOf($this->app->balances->findDefault()->id, $this->owner->id));
 	}
 

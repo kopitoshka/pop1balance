@@ -90,6 +90,9 @@
 
 	// Russian plural: forms = [1 игрок, 2 игрока, 5 игроков].
 	function plural(n, forms) {
+		if (n !== Math.floor(n)) {
+			return forms[1];
+		}
 		var a = Math.abs(n) % 100;
 		var b = a % 10;
 		if (a >= 11 && a <= 14) {
@@ -102,6 +105,11 @@
 			return forms[1];
 		}
 		return forms[2];
+	}
+
+	// Points as people read them: a half point with a comma («3,5»).
+	function fmt(n) {
+		return String(n).replace('.', ',');
 	}
 
 	function pad(n) {
@@ -129,6 +137,12 @@
 	function intOf(input) {
 		var v = String(input.value).trim();
 		return /^\d{1,6}$/.test(v) ? parseInt(v, 10) : null;
+	}
+
+	// A number with an optional decimal part: points may sit on a half («10,5»).
+	function numOf(input) {
+		var v = String(input.value).trim().replace(',', '.');
+		return /^\d{1,6}(\.\d{1,2})?$/.test(v) ? parseFloat(v) : null;
 	}
 
 	// Moscow wall-clock time as a UTC timestamp: no device timezone is involved.
@@ -307,10 +321,10 @@
 		}
 		var n = teamSize();
 		if (mode === 'sum') {
-			var p = intOf(el.points);
+			var p = numOf(el.points);
 			var r = pointsRange();
-			if (p === null || p < r.min || p > r.max) {
-				errors.level = 'Сумма баллов для этой команды — от ' + r.min + ' до ' + r.max;
+			if (p === null || p * 2 !== Math.round(p * 2) || p < r.min || p > r.max) {
+				errors.level = 'Сумма баллов для этой команды — от ' + fmt(r.min) + ' до ' + fmt(r.max) + ' (можно с половинкой)';
 			}
 		} else if (levels.length !== n) {
 			errors.level = 'Укажи уровень каждого игрока';
@@ -372,20 +386,20 @@
 		}
 
 		var sum = teamPoints(levels);
-		el.total.textContent = sum + ' ' + plural(sum, ['балл', 'балла', 'баллов']);
+		el.total.textContent = fmt(sum) + ' ' + plural(sum, ['балл', 'балла', 'баллов']);
 
 		var r = pointsRange();
 		el.points.min = el.slider.min = r.min;
 		el.points.max = el.slider.max = r.max;
-		el.points_min.textContent = r.min;
-		el.points_max.textContent = r.max;
-		var p = intOf(el.points);
+		el.points_min.textContent = fmt(r.min);
+		el.points_max.textContent = fmt(r.max);
+		var p = numOf(el.points);
 		if (p !== null) {
 			el.slider.value = Math.max(r.min, Math.min(r.max, p));
 		}
 		el.sum_hint.textContent = n === 1
-			? 'Уровень игрока не больше ' + (p === null ? '…' : p)
-			: 'Сумма уровней всех игроков команды не больше ' + (p === null ? '…' : p);
+			? 'Уровень игрока не больше ' + (p === null ? '…' : fmt(p))
+			: 'Сумма уровней всех игроков команды не больше ' + (p === null ? '…' : fmt(p));
 
 		var m = intOf(el.max_players);
 		if (m !== null && m >= n) {
@@ -400,7 +414,7 @@
 		document.querySelectorAll('[data-step]').forEach(function (b) {
 			var parts = b.getAttribute('data-step').split(':');
 			var input = $(parts[0]);
-			var v = intOf(input);
+			var v = numOf(input);
 			var delta = parseInt(parts[1], 10);
 			b.disabled = v !== null && ((delta < 0 && v <= +input.min) || (delta > 0 && v >= +input.max));
 		});
@@ -566,12 +580,12 @@
 			boot.levels.forEach(function (opt) {
 				var o = document.createElement('option');
 				o.value = opt.level;
-				o.textContent = opt.name + ' (' + opt.level + ')';
+				o.textContent = opt.name + ' (' + fmt(opt.level) + ')';
 				select.appendChild(o);
 			});
 			select.value = String(value);
 			select.addEventListener('change', function () {
-				levels[i] = parseInt(select.value, 10);
+				levels[i] = parseFloat(select.value);
 				touched.level = true;
 				delete server_errors.level;
 				render();
@@ -590,7 +604,7 @@
 		}
 		levels.length = n;
 		var r = pointsRange();
-		var p = intOf(el.points);
+		var p = numOf(el.points);
 		if (!points_touched || p === null) {
 			el.points.value = n * boot.default_level;
 		} else {
@@ -667,7 +681,7 @@
 			max_players: intOf(el.max_players)
 		};
 		if (mode === 'sum') {
-			data.points = intOf(el.points);
+			data.points = numOf(el.points);
 		} else {
 			data.levels = levels.slice();
 		}
@@ -729,9 +743,9 @@
 		boot = data;
 		clock_offset = Date.parse(data.now_msk.replace(' ', 'T') + 'Z') - Date.now();
 		el.help_levels.textContent = 'У каждого игрока уровень от ' + data.level_min + ' до ' + data.level_max + ': '
-			+ data.levels.map(function (l) { return l.level + ' ' + l.name; }).join(', ')
+			+ data.levels.map(function (l) { return fmt(l.level) + ' ' + l.name; }).join(', ')
 			+ '. Игрок без уровня считается ' + classLabel(levelName(data.default_level))
-			+ ' (' + data.default_level + ').';
+			+ ' (' + fmt(data.default_level) + ').';
 		for (var n = data.team_size.min; n <= data.team_size.max; n++) {
 			var o = document.createElement('option');
 			o.value = n;
@@ -898,7 +912,7 @@
 		b.addEventListener('click', function () {
 			var parts = b.getAttribute('data-step').split(':');
 			var input = $(parts[0]);
-			var v = intOf(input);
+			var v = numOf(input);
 			var min = +input.min;
 			var max = +input.max;
 			v = v === null ? min : v + parseInt(parts[1], 10);

@@ -139,12 +139,12 @@ class Dispatcher {
 				$own = $player->id === $actor->id;
 				if ($explicit === null) {
 					$text = $own
-						? sprintf('Уровень ещё не ставили — пока считаю %s (%d).', Levels::name($level), $level)
-						: sprintf('%s — уровень ещё не ставили, считаю %s (%d).', $player->mention(), Levels::name($level), $level);
+						? sprintf('Уровень ещё не ставили — пока считаю %s.', Levels::label($level))
+						: sprintf('%s — уровень ещё не ставили, считаю %s.', $player->mention(), Levels::label($level));
 				} else {
 					$text = $own
-						? sprintf('Твой уровень: %s (%d)', Levels::name($level), $level)
-						: sprintf('%s — %s (%d)', $player->mention(), Levels::name($level), $level);
+						? sprintf('Твой уровень: %s', Levels::label($level))
+						: sprintf('%s — %s', $player->mention(), Levels::label($level));
 				}
 				return [
 					'player' => $player->mention(),
@@ -177,7 +177,7 @@ class Dispatcher {
 				$lines = [];
 				foreach (array_slice($rows, 0, 80) as $row) {
 					unset($row['sort']);
-					$lines[] = sprintf('%s — %s (%d)', $row['player'], $row['level_name'], $row['level']);
+					$lines[] = sprintf('%s — %s (%s)', $row['player'], $row['level_name'], Levels::format($row['level']));
 				}
 				return [
 					'players' => $lines,

@@ -32,10 +32,10 @@ class PlayersList {
 	public function messages(bool $is_super, bool $is_private, ?callable $edit_link = null): array {
 		$scale = $this->balances->viewScaleId() !== null ? $this->balances->findDefault() : null;
 		$ratings = $scale !== null ? $this->balances->effectiveRatings($scale->id) : [];
-		$by_level = [6 => [], 5 => [], 4 => [], 3 => [], 2 => [], 1 => [], 0 => []];
+		$by_level = [6 => [], 5 => [], 4 => [], '3.5' => [], 3 => [], 2 => [], 1 => [], 0 => []];
 		$total = 0;
 		foreach ($this->players->listAllKnown() as $player) {
-			$level = isset($ratings[$player->id]) ? (int) $ratings[$player->id]['level'] : null;
+			$level = isset($ratings[$player->id]) ? Levels::key($ratings[$player->id]['level']) : null;
 			$by_level[$level !== null && isset($by_level[$level]) ? $level : 0][] = $player;
 			$total++;
 		}
@@ -44,7 +44,8 @@ class PlayersList {
 		}
 		$edit = $edit_link !== null && $is_super && $is_private;
 		$lines = ['📋 <b>Игроки</b> — ' . $total];
-		foreach ($by_level as $level => $list) {
+		foreach ($by_level as $key => $list) {
+			$level = Levels::value($key);
 			if ($list === []) {
 				continue;
 			}
@@ -53,8 +54,8 @@ class PlayersList {
 				mb_strtolower(self::sortKey($b)),
 			));
 			$title = $level === 0
-				? sprintf('Уровень не ставили — считаю %s (%d)', Levels::name(Levels::DEFAULT), Levels::DEFAULT)
-				: sprintf('%s (%d)', Levels::name($level), $level);
+				? sprintf('Уровень не ставили — считаю %s (%s)', Levels::name(Levels::DEFAULT), Levels::format(Levels::DEFAULT))
+				: sprintf('%s (%s)', Levels::name($level), Levels::format($level));
 			$lines[] = '';
 			$lines[] = '<blockquote><b>' . Html::e($title) . '</b></blockquote>';
 			foreach ($list as $player) {

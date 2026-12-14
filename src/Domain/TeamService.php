@@ -647,21 +647,21 @@ class TeamService {
 	/**
 		An already over-limit team may keep its current (or lower) sum after the tournament
 		level was lowered; making it worse is still refused.
-		@param list<array{label: string, level: int, explicit: bool}> $breakdown
+		@param list<array{label: string, level: int|float, explicit: bool}> $breakdown
 	*/
-	protected function assertWithinLimit(Tournament $tournament, int $points, array $breakdown = [], ?int $allow_upto = null): void {
-		if ($tournament->hasLevelLimit() && $points > (int) $tournament->max_points) {
+	protected function assertWithinLimit(Tournament $tournament, int|float $points, array $breakdown = [], int|float|null $allow_upto = null): void {
+		if ($tournament->hasLevelLimit() && $points > $tournament->max_points) {
 			if ($allow_upto !== null && $points <= $allow_upto) {
 				return;
 			}
-			throw new LevelLimitExceeded($points, (int) $tournament->max_points, $breakdown);
+			throw new LevelLimitExceeded($points, $tournament->max_points, $breakdown);
 		}
 	}
 
 	/**
 		Live profile level (same source as /level): default/view scale, unset = Levels::DEFAULT.
 
-		@return array{0: int, 1: array{label: string, level: int, explicit: bool}}
+		@return array{0: int|float, 1: array{label: string, level: int|float, explicit: bool}}
 	*/
 	protected function playerLevelRow(int $player_id): array {
 		$scale_id = $this->balance->viewScaleId();
@@ -672,21 +672,21 @@ class TeamService {
 		return [$level, ['label' => $label, 'level' => $level, 'explicit' => $explicit !== null]];
 	}
 
-	public function liveLevel(int $player_id): int {
+	public function liveLevel(int $player_id): int|float {
 		return $this->playerLevelRow($player_id)[0];
 	}
 
 	/**
 		Team points from live profile ratings (not a stored snapshot).
 	*/
-	public function pointsOf(TeamEntry $entry): int {
+	public function pointsOf(TeamEntry $entry): int|float {
 		return $this->pointsOfMembers($entry->members);
 	}
 
 	/**
 		@param list<TeamMember> $members
 	*/
-	protected function pointsOfMembers(array $members): int {
+	protected function pointsOfMembers(array $members): int|float {
 		$levels = [];
 		foreach ($members as $member) {
 			$levels[] = $this->liveLevel($member->player_id);
@@ -696,7 +696,7 @@ class TeamService {
 
 	/**
 		@param list<TeamMember> $members
-		@return list<array{label: string, level: int, explicit: bool}>
+		@return list<array{label: string, level: int|float, explicit: bool}>
 	*/
 	protected function membersBreakdown(array $members): array {
 		$rows = [];

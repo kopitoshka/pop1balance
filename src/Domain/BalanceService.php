@@ -78,7 +78,7 @@ class BalanceService {
 		int $chat_id,
 		int $actor_id,
 		int $player_id,
-		int $level,
+		int|float $level,
 		?int $balance_id = null,
 	): Balance {
 		Levels::assertValid($level);
@@ -111,14 +111,14 @@ class BalanceService {
 	/**
 		Effective level: scale, then parents, then Levels::DEFAULT. No scale => DEFAULT.
 	*/
-	public function levelOf(?int $balance_id, int $player_id): int {
+	public function levelOf(?int $balance_id, int $player_id): int|float {
 		return $this->explicitLevel($balance_id, $player_id) ?? Levels::DEFAULT;
 	}
 
 	/**
 		Rating from the scale chain, or null when the player is not rated (caller uses Levels::DEFAULT).
 	*/
-	public function explicitLevel(?int $balance_id, int $player_id): ?int {
+	public function explicitLevel(?int $balance_id, int $player_id): int|float|null {
 		foreach ($this->chain($balance_id) as $balance) {
 			$level = $this->balances->findRating($balance->id, $player_id);
 			if ($level !== null) {
@@ -131,7 +131,7 @@ class BalanceService {
 	/**
 		All explicitly rated players visible in the scale (own ratings override inherited ones).
 
-		@return array<int, array{level: int, balance_id: int}> player_id => level and the scale it comes from
+		@return array<int, array{level: int|float, balance_id: int}> player_id => level and the scale it comes from
 	*/
 	public function effectiveRatings(int $balance_id): array {
 		$result = [];

@@ -83,10 +83,10 @@
 					<div id="sum-mode" hidden>
 						<div class="stepper">
 							<button type="button" data-step="points:-1" aria-label="Уменьшить уровень">−</button>
-							<input id="points" type="number" step="1" inputmode="numeric" aria-label="Максимум баллов на команду" aria-describedby="level-error">
+							<input id="points" type="number" step="0.5" inputmode="decimal" aria-label="Максимум баллов на команду" aria-describedby="level-error">
 							<button type="button" data-step="points:1" aria-label="Увеличить уровень">+</button>
 						</div>
-						<input id="slider" type="range" step="1" aria-label="Максимум баллов на команду">
+						<input id="slider" type="range" step="0.5" aria-label="Максимум баллов на команду">
 						<div class="ticks"><span id="points-min"></span><span id="points-max"></span></div>
 						<p id="sum-hint" class="hint"></p>
 					</div>
@@ -119,6 +119,6 @@
 		</main>
 		<footer><button id="submit" type="submit" disabled>Создать черновик</button></footer>
 	</form>
-	<script src="create.js"></script>
+	<script src="create.js?v=1"></script>
 </body>
 </html>

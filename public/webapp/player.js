@@ -132,8 +132,13 @@
 		return String(value || '').replace(/\s+/g, ' ').trim();
 	}
 
+	// A half point with a comma («3,5»).
+	function fmt(n) {
+		return String(n).replace('.', ',');
+	}
+
 	function levelText(value, name) {
-		return value === null ? 'не ставили' : name + ' (' + value + ')';
+		return value === null ? 'не ставили' : name + ' (' + fmt(value) + ')';
 	}
 
 	function usernameChanged() {
@@ -168,7 +173,7 @@
 		el.del.disabled = busy || closed;
 		el.merge_go.disabled = busy || closed;
 		var current = level === null
-			? 'Уровень не ставили: в командах считаю ' + boot.default_level_name + ' (' + boot.default_level + ').'
+			? 'Уровень не ставили: в командах считаю ' + boot.default_level_name + ' (' + fmt(boot.default_level) + ').'
 			: 'Сейчас: ' + levelText(level, boot.levels.filter(function (l) {
 				return l.level === level;
 			})[0].name) + '.';
@@ -184,7 +189,7 @@
 	function renderLevels() {
 		el.levels.textContent = '';
 		boot.levels.forEach(function (item) {
-			var button = node('button', '', String(item.level));
+			var button = node('button', '', fmt(item.level));
 			button.type = 'button';
 			button.setAttribute('role', 'radio');
 			button.setAttribute('data-level', String(item.level));
@@ -381,7 +386,7 @@
 				main.appendChild(node('span', 'why', candidate.problem));
 			}
 			row.appendChild(main);
-			row.appendChild(node('span', 'lv', 'ур. ' + candidate.level + (candidate.level_explicit ? '' : '*')));
+			row.appendChild(node('span', 'lv', 'ур. ' + fmt(candidate.level) + (candidate.level_explicit ? '' : '*')));
 			row.addEventListener('click', function () {
 				setTarget(candidate);
 			});

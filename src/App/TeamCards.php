@@ -55,7 +55,7 @@ class TeamCards {
 		);
 		if ($t->hasLevelLimit()) {
 			$points = $this->teams->pointsOf($entry);
-			$limit = (int) $t->max_points;
+			$limit = $t->max_points;
 			$over = $points > $limit;
 			$lines[] = '⚖️ Баллы: ' . Html::e(AnnouncementView::pointsLabel($points, $limit, $over));
 		}

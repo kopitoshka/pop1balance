@@ -267,7 +267,7 @@ class TeamForm {
 				'title' => $t->title,
 				'subtitle' => $this->subtitle($t),
 				'team_size' => $t->team_size,
-				'max_points' => $t->hasLevelLimit() ? (int) $t->max_points : null,
+				'max_points' => $t->hasLevelLimit() ? $t->max_points : null,
 			],
 			'team' => [
 				'id' => $entry?->team->id,
@@ -652,7 +652,7 @@ class TeamForm {
 		if ($t->team_size === 1) {
 			$parts[2] = 'по 1 игроку';
 		}
-		$parts[] = $t->hasLevelLimit() ? 'уровень ' . (int) $t->max_points : 'без лимита уровня';
+		$parts[] = $t->hasLevelLimit() ? 'уровень ' . Levels::format($t->max_points) : 'без лимита уровня';
 		return implode(' · ', $parts);
 	}
 

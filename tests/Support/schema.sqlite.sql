@@ -53,7 +53,7 @@ CREATE TABLE balances (
 CREATE TABLE balance_ratings (
 	balance_id    INTEGER NOT NULL REFERENCES balances(id) ON DELETE CASCADE,
 	player_id     INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
-	level         INTEGER NOT NULL CHECK (level BETWEEN 1 AND 6),
+	level         NUMERIC NOT NULL CHECK (level BETWEEN 1 AND 6),
 	updated_by    INTEGER NOT NULL REFERENCES players(id),
 	updated_at    TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
 	PRIMARY KEY (balance_id, player_id)
@@ -68,7 +68,7 @@ CREATE TABLE tournaments (
 	team_size       INTEGER NOT NULL CHECK (team_size BETWEEN 1 AND 12),
 	balance_id      INTEGER NULL REFERENCES balances(id) ON DELETE SET NULL,
 	reference_team  TEXT NULL,
-	max_points      INTEGER NULL,
+	max_points      NUMERIC NULL,
 	max_players     INTEGER NOT NULL DEFAULT 24 CHECK (max_players > 0),
 	status          TEXT NOT NULL DEFAULT 'draft'
 									CHECK (status IN ('draft','registration','closed','running','finished','cancelled')),

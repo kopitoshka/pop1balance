@@ -23,8 +23,8 @@ class PlayersImport {
 	public const OP = 'players_import';
 
 	public const TOO_MANY = 'Слишком много строк: максимум %d. Сейчас %d. Разбей список на несколько сообщений.';
-	public const EMPTY = 'Не вижу ни одной строки. Пришли список: на каждой строке игровой ник или @username, в конце можно уровень 1–6.';
-	public const PROMPT = 'Пришли список игроков: каждая строка — игровой ник или @username, в конце можно поставить уровень от 1 до 6. Пустые строки пропускаю. Новый игрок без уровня получит БТР (3).';
+	public const EMPTY = 'Не вижу ни одной строки. Пришли список: на каждой строке игровой ник или @username, в конце можно уровень 1–6 (есть и 3,5).';
+	public const PROMPT = 'Пришли список игроков: каждая строка — игровой ник или @username, в конце можно поставить уровень от 1 до 6, есть и 3,5. Пустые строки пропускаю. Новый игрок без уровня получит БТР (3).';
 	public const CANCEL_BUTTON = '✖️ Отмена';
 
 	public function __construct(
@@ -38,10 +38,10 @@ class PlayersImport {
 
 	/**
 		Parse one message into rows (empty lines dropped). $raw is the trimmed source line.
-		When the last token is all digits: 1–6 is the level, anything else is a line error.
+		When the last token is a number («4», «3,5»): a level of the scale is the level, anything else is a line error.
 		Otherwise the whole line is the nick or @username.
 
-		@return list<array{raw: string, username: ?string, nick: ?string, level: ?int, error: ?string, key: ?string}>
+		@return list<array{raw: string, username: ?string, nick: ?string, level: int|float|null, error: ?string, key: ?string}>
 	*/
 	public static function parse(string $text): array {
 		$out = [];
@@ -56,8 +56,8 @@ class PlayersImport {
 	}
 
 	/**
-		@param array{raw: string, username: ?string, nick: ?string, level: ?int, error: ?string, key: ?string} $row
-		@return array{raw: string, username: ?string, nick: ?string, level: ?int, error: ?string, key: ?string}
+		@param array{raw: string, username: ?string, nick: ?string, level: int|float|null, error: ?string, key: ?string} $row
+		@return array{raw: string, username: ?string, nick: ?string, level: int|float|null, error: ?string, key: ?string}
 	*/
 	protected static function parseLine(string $raw): array {
 		$empty = [
@@ -70,13 +70,13 @@ class PlayersImport {
 		];
 		$tokens = preg_split('/\s+/u', $raw, -1, PREG_SPLIT_NO_EMPTY) ?: [];
 		$level = null;
-		if ($tokens !== [] && preg_match('/^\d+$/D', (string) end($tokens))) {
-			$n = (int) end($tokens);
+		if ($tokens !== [] && preg_match('/^\d+(?:[.,]\d+)?$/D', (string) end($tokens))) {
+			$n = Levels::value(str_replace(',', '.', (string) end($tokens)));
 			if (!Levels::isValid($n)) {
 				array_pop($tokens);
 				$name = implode(' ', $tokens);
 				$row = $empty;
-				$row['error'] = sprintf('уровень должен быть от %d до %d, а указан %d.', Levels::MIN, Levels::MAX, $n);
+				$row['error'] = sprintf('уровень должен быть от %d до %d, а указан %s.', Levels::MIN, Levels::MAX, Levels::format($n));
 				$row['key'] = self::keyFromName($name);
 				return $row;
 			}
@@ -145,8 +145,8 @@ class PlayersImport {
 		Last occurrence of the same player wins (by @username or by in-game nick, case-insensitive).
 		Error lines with a key replace an earlier successful line for that player.
 
-		@param list<array{raw: string, username: ?string, nick: ?string, level: ?int, error: ?string, key: ?string}> $rows
-		@return list<array{raw: string, username: ?string, nick: ?string, level: ?int, error: ?string, key: ?string}>
+		@param list<array{raw: string, username: ?string, nick: ?string, level: int|float|null, error: ?string, key: ?string}> $rows
+		@return list<array{raw: string, username: ?string, nick: ?string, level: int|float|null, error: ?string, key: ?string}>
 	*/
 	public static function lastWins(array $rows): array {
 		$kept = [];
@@ -169,8 +169,8 @@ class PlayersImport {
 
 	/**
 		@return array{
-			added: list<array{player: Player, level: int}>,
-			updated: list<array{player: Player, old_level: int, new_level: int}>,
+			added: list<array{player: Player, level: int|float}>,
+			updated: list<array{player: Player, old_level: int|float, new_level: int|float}>,
 			skipped: int,
 			errors: list<array{raw: string, reason: string}>
 		}
@@ -226,8 +226,8 @@ class PlayersImport {
 	}
 
 	/**
-		@param array{raw: string, username: ?string, nick: ?string, level: ?int, error: ?string, key: ?string} $row
-		@return array{kind: 'added'|'updated'|'skipped', player: Player, level: int, old_level?: int}
+		@param array{raw: string, username: ?string, nick: ?string, level: int|float|null, error: ?string, key: ?string} $row
+		@return array{kind: 'added'|'updated'|'skipped', player: Player, level: int|float, old_level?: int|float}
 	*/
 	protected function applyRow(int $actor_id, int $chat_id, ?int $scale_id, array $row): array {
 		$player = $row['username'] !== null
@@ -259,8 +259,8 @@ class PlayersImport {
 
 	/**
 		@param array{
-			added: list<array{player: Player, level: int}>,
-			updated: list<array{player: Player, old_level: int, new_level: int}>,
+			added: list<array{player: Player, level: int|float}>,
+			updated: list<array{player: Player, old_level: int|float, new_level: int|float}>,
 			skipped: int,
 			errors: list<array{raw: string, reason: string}>
 		} $result
@@ -316,7 +316,7 @@ class PlayersImport {
 		return $player->link(Html::e($player->plainLabel()));
 	}
 
-	protected static function levelLabel(int $level): string {
-		return Html::e(Levels::name($level) . ' (' . $level . ')');
+	protected static function levelLabel(int|float $level): string {
+		return Html::e(Levels::label($level));
 	}
 }

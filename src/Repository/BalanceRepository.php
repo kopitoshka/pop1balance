@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace P1Bot\Repository;
 
 use DateTimeImmutable;
+use P1Bot\Domain\Levels;
 use P1Bot\Domain\Model\Balance;
 use P1Bot\Support\Database;
 use P1Bot\Support\DateFormat;
@@ -55,18 +56,18 @@ class BalanceRepository {
 	/**
 		Rating stored directly in this scale (no inheritance).
 	*/
-	public function findRating(int $balance_id, int $player_id): ?int {
+	public function findRating(int $balance_id, int $player_id): int|float|null {
 		$level = $this->db->fetchValue(
 			'SELECT level FROM balance_ratings WHERE balance_id = :b AND player_id = :p',
 			['b' => $balance_id, 'p' => $player_id],
 		);
-		return $level === null ? null : (int) $level;
+		return $level === null ? null : Levels::value($level);
 	}
 
 	public function setRating(
 		int $balance_id,
 		int $player_id,
-		int $level,
+		int|float $level,
 		int $updated_by,
 		DateTimeImmutable $now,
 	): void {
@@ -100,7 +101,7 @@ class BalanceRepository {
 	}
 
 	/**
-		@return array<int, int> player_id => level, only ratings stored in this scale
+		@return array<int, int|float> player_id => level, only ratings stored in this scale
 	*/
 	public function ratings(int $balance_id): array {
 		$rows = $this->db->fetchAll(
@@ -109,7 +110,7 @@ class BalanceRepository {
 		);
 		$result = [];
 		foreach ($rows as $row) {
-			$result[(int) $row['player_id']] = (int) $row['level'];
+			$result[(int) $row['player_id']] = Levels::value($row['level']);
 		}
 		return $result;
 	}

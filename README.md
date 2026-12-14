@@ -398,7 +398,7 @@ Creating:
     pencil only hides noise, a copied link gives nothing to anybody else.
   - BotFather: `/newapp` → choose the bot → title/description/photo → Web App URL `https://<host>[/<dir>]/webapp/app.html` (same host and dir as `WEBHOOK_URL`)
     → short name, e.g. `players` (link `t.me/<bot>/players`). Put the short name into `telegram.miniapp_short_name`. No `set_webhook.php` needed.
-  - Fields: nick (unique, may be cleared), level 1–6 / «нет», @username, preferred team name, merge, delete. The form follows Telegram theme params.
+  - Fields: nick (unique, may be cleared), level 1–6 (3.5 included) / «нет», @username, preferred team name, merge, delete. The form follows Telegram theme params.
   - @username: editing a card not bound to Telegram is free (unique). On a bound card, a different @username detaches that Telegram account
     (tg id and DM flags are cleared; nick, level and teams stay) and needs a confirmation checkbox; the next person who writes to the bot with that @username takes over the card. Clearing the @username of a bound card is refused; the owner's own @username is not editable here.
   - Delete = the whole player, soft (`players.deleted_at`, migration 020). Blocked, with the place named, while the player is in an active team,
@@ -407,7 +407,7 @@ Creating:
   - Merge (this card → chosen survivor): re-points team_members, `captain_id`, solo sign-ups, organizer, scales, rating authorship, nick history; ratings
     are kept for the survivor where it has none; the survivor's own nick/@username/level/tg binding win, missing ones are taken from the merged card. Refused when both cards are bound to different Telegram
     accounts, when both played in the same tournament (any status), or when the source is the owner's card.
-- The level reference (scale 1–6 with names, the tournament level, default level 3) is part of `/help`.
+- The level reference (scale 1–6 with names, 3.5 included, the tournament level, default level 3) is part of `/help`.
 - **Players without Telegram are allowed again** (reverses the 2026-11-09 rule behind migration 014's
   purge). `/addplayer` with no arguments keeps the Telegram picker for everyone. Owner and anyone who may
   create tournaments (`CreateAccess`), private only:
@@ -432,7 +432,7 @@ Creating:
 - The AI does not perform these actions; it only shows information and points to the commands and buttons above.
 
 Owner only (`BOT_OWNER_TG_ID`, shown in `/help` to the owner only):
-- `/players_import` — bulk add or update players (private only). Each line is an in-game nick or `@username`; the last space-separated token, if it is a number 1–6, is the level (digits outside 1–6 are an error). A new player without a level gets 3; an existing player without a level on the line is skipped; a given level is set (the same level is skipped). Last duplicate line wins, cap 300 lines, one transaction (error lines are reported, they do not abort the rest). Bare command waits for the next message with «✖️ Отмена». Reply lists added and updated players separately, then skip/error counts, and is split if longer than a Telegram message.
+- `/players_import` — bulk add or update players (private only). Each line is an in-game nick or `@username`; the last space-separated token, if it is a number 1–6, `3.5` or `3,5` included, is the level (numbers off the scale are an error). A new player without a level gets 3; an existing player without a level on the line is skipped; a given level is set (the same level is skipped). Last duplicate line wins, cap 300 lines, one transaction (error lines are reported, they do not abort the rest). Bare command waits for the next message with «✖️ Отмена». Reply lists added and updated players separately, then skip/error counts, and is split if longer than a Telegram message.
 - `/level @user 4 [balance]`, `/balance [id]`. Scales stay hidden from users; only the owner sets levels,
   via `/level` (or the player card), not via the AI.
 
@@ -507,13 +507,25 @@ Every tournament has a level (see below). There is no "no level" option any more
 
 ### Levels
 
-`1 Пехота, 2 Джип, 3 БТР, 4 Вертолёт, 5 Танк, 6 Тяжёлый танк` (ё in Вертолёт and Тяжёлый). Names live in
-`config/config.php` → `tournament.level_names` and are applied through `Levels::configure()`.
-Parsing still accepts the old names and synonyms: слабый / базовый / начинающий = Пехота, танк = Танк
-(«слабый» accepted but not offered to users). Case-insensitive, «плюс» = «+» («слабый плюс» = 2, «танк+» = 6),
-small typos are tolerated («выскоий» = Танк). A trailing «+» on a class name means the next class
-(«БТР+» parses as Вертолёт) but is never shown: official names have no «+». Full help for users:
-`/help_level` (the AI sends the same text via the `levels_help` tool).
+`1 Пехота, 2 Джип, 3 БТР, 3.5 Тяжёлый БТР, 4 Полутанк, 5 Танк, 6 Тяжёлый танк` (ё in Тяжёлый). The scale is
+`Levels::SCALE` (1, 2, 3, 3.5, 4, 5, 6); names live in `config/config.php` → `tournament.level_names` (keys are
+the points, the half point is the string key `'3.5'`) and are applied through `Levels::configure()`. A missing or
+empty name falls back to the default.
+
+Points are `int` when whole and `float` on a half (`Levels::value()` normalizes). The DB stores them with one
+decimal: `balance_ratings.level` DECIMAL(3,1) and `tournaments.max_points` DECIMAL(5,1) (migration 024; halves are
+exact in binary floats, so sums and comparisons are safe). People see a comma: `Levels::format(3.5)` = «3,5»,
+«Тяжёлый БТР (3,5)», «Макс. уровень: 10,5»; whole numbers have no decimals. Input takes `3.5` and `3,5`
+(a single level) and the name in any case, ё or е. Inside a *list* of levels the comma separates levels, so write
+a half as `3.5` or by name: `3, 3.5, 4`. A typed total like `10,5` is a total, not the levels 10 and 5.
+`reference_team` is stored with dots between commas: `3,3.5,4`.
+
+Parsing still accepts the old names and synonyms: вертолёт = Полутанк (the former name of level 4), слабый / базовый /
+начинающий = Пехота, танк = Танк («слабый» accepted but not offered to users). Case-insensitive, «плюс» = «+»
+(«слабый плюс» = 2, «танк+» = 6), small typos are tolerated («выскоий» = Танк). A trailing «+» on a class name means
+the next whole class («БТР+» parses as Полутанк) but is never shown: official names have no «+». The pair bonus
+starts at level 4, so Тяжёлый БТР (3.5) never gets one. Full help for users: `/help_level` (the AI sends the same
+text via the `levels_help` tool).
 
 ### Tournament level
 
@@ -523,10 +535,11 @@ for every unordered pair where both levels are ≥ 4, add `min(level_i, level_j)
 and `5+3+3` stays 11. A team is accepted when its strength fits the limit.
 It is set (in the form and plain text) in one of two ways:
 
-- **one number** — the total itself: `10` for a team of 3 means `max_points = 10`. Allowed range:
+- **one number** — the total itself: `10` for a team of 3 means `max_points = 10`; a half is allowed
+  (`10.5`, `10,5`). Allowed range:
   team_size × 1 … the strength of a team of all 6s with pair bonuses (3–27 for threes). Stored with
   `reference_team = NULL`.
-- **levels of all players**, exactly team_size of them (names, synonyms or digits 1–6):
+- **levels of all players**, exactly team_size of them (names, synonyms or digits 1–6, 3.5 included):
   «БТР, БТР, Танк» / `3,3,5` → `max_points = 11`, `reference_team = '3,3,5'`;
   `4,4,4` → `max_points = 15` (12 plus three pair bonuses of 1).
 
@@ -536,7 +549,7 @@ help. The tournament limit is shown as «Макс. уровень: 11» (points 
 announcement, the draft card, `/tournaments N` and the form summary. Changing the team size needs a new level.
 After the first sign-up (team or solo) team size is locked (disabled in the form); the tournament
 level may still be changed. Teams that then go over the limit stay registered and are marked
-«⚠️ выше уровня». The bot still refuses a size change. DB columns are unchanged (`reference_team`, `max_points`).
+«⚠️ выше уровня». The bot still refuses a size change. DB columns: `reference_team` (VARCHAR(64)) and `max_points` (DECIMAL(5,1)).
 
 ## Development
 

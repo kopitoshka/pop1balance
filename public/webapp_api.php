@@ -135,7 +135,7 @@ try {
 		}
 		$level = null;
 		if (isset($body['level']) && $body['level'] !== null && $body['level'] !== '') {
-			$level = (int) $body['level'];
+			$level = \P1Bot\Domain\Levels::value($body['level']);
 		}
 		$result = $picker->submit($init, $token, $ids, $level);
 	} else {

@@ -234,7 +234,7 @@ class AdminCommandsTest extends IntegrationTestCase {
 	public function testLevelAndBalance(): void {
 		$this->player('vasya');
 		$this->dispatch($this->privateMessage($this->owner, '/level @vasya 4'));
-		self::assertStringContainsString('@vasya — Вертолёт (4)', $this->http->lastText());
+		self::assertStringContainsString('@vasya — Полутанк (4)', $this->http->lastText());
 
 		$this->dispatch($this->privateMessage($this->owner, '/level @petya Танк +'));
 		self::assertStringContainsString('@petya ещё не знаком со мной', $this->http->lastText());
@@ -250,7 +250,7 @@ class AdminCommandsTest extends IntegrationTestCase {
 
 		$this->dispatch($this->privateMessage($this->owner, '/players'));
 		$all = $this->http->lastText();
-		self::assertStringContainsString('<blockquote><b>Вертолёт (4)</b></blockquote>', $all);
+		self::assertStringContainsString('<blockquote><b>Полутанк (4)</b></blockquote>', $all);
 		self::assertStringContainsString('<blockquote><b>Тяжёлый танк (6)</b></blockquote>', $all);
 		self::assertStringContainsString("\n<a href=\"https://t.me/vasya\">@vasya</a>\n", $all);
 		self::assertStringNotContainsString('lvl', $all, 'the level is in the header, not next to the name');
@@ -447,7 +447,8 @@ class AdminCommandsTest extends IntegrationTestCase {
 			'1 — Пехота (1 балл)',
 			'2 — Джип (2 балла)',
 			'3 — БТР (3 балла)',
-			'4 — Вертолёт (4 балла)',
+			'3,5 — Тяжёлый БТР (3,5 балла)',
+			'4 — Полутанк (4 балла)',
 			'5 — Танк (5 баллов)',
 			'6 — Тяжёлый танк (6 баллов)',
 			'Игрок, которому ещё не поставили уровень, считается БТР (3).',
@@ -459,8 +460,8 @@ class AdminCommandsTest extends IntegrationTestCase {
 		] as $needle) {
 			self::assertStringContainsString($needle, $levels);
 		}
-		self::assertStringNotContainsString('Вертолёт) и выше', $levels);
-		self::assertStringNotContainsString('(Вертолёт)', $levels);
+		self::assertStringNotContainsString('Вертолёт', $levels);
+		self::assertStringNotContainsString('(Полутанк)', $levels);
 		self::assertStringNotContainsString('Старые названия', $levels);
 
 		$this->everyoneIsGroupMember();

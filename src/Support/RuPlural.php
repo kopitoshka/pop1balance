@@ -26,7 +26,13 @@ class RuPlural {
 		};
 	}
 
-	public static function points(int $n): string {
-		return self::choose($n, ['балл', 'балла', 'баллов']);
+	/**
+		A half point («3,5 балла») takes the genitive singular.
+	*/
+	public static function points(int|float $n): string {
+		if ($n != floor($n)) {
+			return 'балла';
+		}
+		return self::choose((int) $n, ['балл', 'балла', 'баллов']);
 	}
 }

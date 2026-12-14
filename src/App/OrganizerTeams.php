@@ -81,7 +81,7 @@ class OrganizerTeams {
 				default => 'собирается',
 			};
 			$points = $this->teams->pointsOf($entry);
-			$limit = $t->hasLevelLimit() ? (int) $t->max_points : null;
+			$limit = $t->hasLevelLimit() ? $t->max_points : null;
 			$over = $limit !== null && $points > $limit;
 			$letter = $team->letter ?? '?';
 			if ($place === 'forming') {

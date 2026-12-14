@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace P1Bot\View;
 
 use P1Bot\Domain\Levels;
-use P1Bot\Support\RuPlural;
 
 /**
 	Fixed user-facing texts (HTML).
@@ -100,9 +99,9 @@ class Texts {
 		$text = '';
 		if ($is_super) {
 			$text .= "\n\n<b>Только для главного админа</b>\n"
-				. '/level @user 4 — поставить уровень игроку (1–6 или название: '
-				. implode(', ', Levels::all())
-				. '; старые имена вроде «средний+» тоже подойдут)\n'
+				. '/level @user 4 — поставить уровень игроку (1–6, есть и 3,5, или название: '
+				. implode(', ', Levels::names())
+				. '; старые имена вроде «средний+» тоже подойдут)' . "\n"
 				. "<code>/level НикВИгре 4</code> — то же по игровому нику (и для игроков без Telegram)\n"
 				. "/nick @user НикВИгре — поставить игровой ник любому (даже если занят); "
 				. "<code>/nick \"Старый ник\" Новый ник</code> — сменить ник игроку без Telegram\n"
@@ -143,19 +142,18 @@ class Texts {
 	*/
 	public static function levels(): string {
 		$lines = ["📊 <b>Уровни игроков</b>"];
-		foreach (Levels::all() as $level => $name) {
+		foreach (Levels::all() as [$level, $name]) {
 			$lines[] = sprintf(
-				'%d — %s (%d %s)',
-				$level,
+				'%s — %s (%s)',
+				Levels::format($level),
 				$name,
-				$level,
-				RuPlural::points($level),
+				Levels::pointsLabel($level),
 			);
 		}
 		$lines[] = sprintf(
-			'Игрок, которому ещё не поставили уровень, считается %s (%d).',
+			'Игрок, которому ещё не поставили уровень, считается %s (%s).',
 			Levels::name(Levels::DEFAULT),
-			Levels::DEFAULT,
+			Levels::format(Levels::DEFAULT),
 		);
 		$lines[] = '';
 		$lines[] = '⚖️ <b>Макс. уровень</b> турнира — это максимальная сумма баллов команды '

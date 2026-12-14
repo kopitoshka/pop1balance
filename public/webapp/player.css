@@ -1,4 +1,4 @@
-.levels { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.levels { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
 .levels button { height: 38px; padding: 0; border: 0; border-radius: 8px; background: var(--sec); color: var(--fg); font-weight: 600; font-size: 15px; cursor: pointer; }
 .levels button.on { background: var(--btn); color: var(--btn-fg); }
 .levels button.none { font-weight: 400; font-size: 13px; color: var(--hint); }
