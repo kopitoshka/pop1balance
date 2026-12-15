@@ -47,9 +47,9 @@ class OrganizerTeamsSoloTest extends IntegrationTestCase {
 		self::assertStringContainsString('@solotwo', $text);
 		self::assertStringNotContainsString('запас', $text);
 		self::assertLessThan(strpos($text, '@soloone'), strpos($text, 'Секта'), 'the forming team was started before the solo players signed up');
-		self::assertSame($buttons_before, $buttons, 'the action buttons do not change');
+		self::assertSame([$buttons[0]], $buttons_before);
+		self::assertSame([$buttons[0], '🙋 @soloone', '🙋 @solotwo'], $buttons, 'team buttons stay, solo players get buttons');
 		self::assertStringStartsWith('A. 🛡 Секта', $buttons[0]);
-		self::assertCount(1, $buttons, 'without the Mini App the list has only the team button');
 		unset($entry);
 	}
 
@@ -86,7 +86,7 @@ class OrganizerTeamsSoloTest extends IntegrationTestCase {
 		[$text, $buttons] = $this->openList($t->id);
 		self::assertStringContainsString('Пока нет ни одной команды.', $text);
 		self::assertStringContainsString('🙋 <a href="https://t.me/loner">@loner</a> · ', $text);
-		self::assertSame([], $buttons, 'no team buttons, and no button was added for solo players');
+		self::assertSame(['🙋 @loner'], $buttons, 'no team buttons, the solo player gets a button');
 	}
 
 	public function testOnePlayerFormatUsesTheSoloTitle(): void {

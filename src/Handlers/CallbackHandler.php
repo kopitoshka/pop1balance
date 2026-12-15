@@ -110,6 +110,9 @@ class CallbackHandler {
 		if ($query->chat_id !== null && $query->chat_id > 0 && $this->handleOrganizerCallbacks($query, $player)) {
 			return;
 		}
+		if ($query->chat_id !== null && $query->chat_id > 0 && $this->handleOrganizerSoloCallbacks($query, $player)) {
+			return;
+		}
 		if (!preg_match('/^([a-z]+):(-?\d+)$/', $query->data, $m)) {
 			$this->api->answerCallbackQuery($query->id);
 			return;
@@ -419,6 +422,53 @@ class CallbackHandler {
 				$this->team_cards->send((int) $query->chat_id, $t, $entry, $player);
 			} else {
 				$this->offerTeamForm($query, $player, $t, $entry->team->id);
+			}
+		} catch (DomainError $e) {
+			$this->api->answerCallbackQuery($query->id, $e->getMessage(), true);
+		}
+		return true;
+	}
+
+	/**
+		Solo players in the organizer list: osolo:<t>:<p> card, osolodel:<t>:<p> confirmation,
+		osoloyes:<t>:<p> removal, olist:<t> back to the list in the same message.
+	*/
+	protected function handleOrganizerSoloCallbacks(CallbackQuery $query, Player $player): bool {
+		if (!preg_match('/^(osolo|osolodel|osoloyes|olist):(\d+)(?::(\d+))?$/', $query->data, $m) || $this->organizer === null) {
+			return false;
+		}
+		if ($m[1] !== 'olist' && !isset($m[3])) {
+			return false;
+		}
+		$chat_id = (int) $query->chat_id;
+		try {
+			$t = $this->tournaments->get((int) $m[2]);
+			if (!$this->organizer->canManage($t, $player)) {
+				throw new DomainError('Соло игроков турнира правит только организатор или главный админ.');
+			}
+			$player_id = isset($m[3]) ? (int) $m[3] : 0;
+			$ok = true;
+			switch ($m[1]) {
+				case 'osolo':
+					$ok = $this->organizer->showSoloCard($chat_id, $query->message_id, $t, $player_id, $player);
+					break;
+				case 'osolodel':
+					$ok = $this->organizer->showSoloRemoveConfirm($chat_id, $query->message_id, $t, $player_id, $player);
+					break;
+				case 'osoloyes':
+					$ok = $this->organizer->removeSolo($chat_id, $query->message_id, $t, $player_id, $player);
+					if ($ok) {
+						$this->announcer->refresh($t->id);
+					}
+					break;
+				default:
+					$this->organizer->showListInPlace($chat_id, $query->message_id, $t, $player);
+			}
+			if ($ok) {
+				$this->api->answerCallbackQuery($query->id, $m[1] === 'osoloyes' ? 'Удалила' : '');
+			} else {
+				$this->api->answerCallbackQuery($query->id, 'Этот игрок уже не записан соло на турнир.', true);
+				$this->organizer->showListInPlace($chat_id, $query->message_id, $t, $player);
 			}
 		} catch (DomainError $e) {
 			$this->api->answerCallbackQuery($query->id, $e->getMessage(), true);

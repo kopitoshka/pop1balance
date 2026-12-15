@@ -40,18 +40,22 @@ class TeamListAutoUpdateFormTest extends IntegrationTestCase {
 		self::assertArrayHasKey('web_app', $first['reply_markup']['inline_keyboard'][0][0]);
 
 		$this->http->reset();
-		$this->dispatch($this->press($this->player('newsolo'), 'psolo:' . $t->id));
+		$newcomer = $this->player('newsolo');
+		$this->dispatch($this->press($newcomer, 'psolo:' . $t->id));
 		$edits = $this->ownerEdits();
 		self::assertCount(1, $edits);
 		$rows = $edits[0]['reply_markup']['inline_keyboard'];
-		self::assertCount(2, $rows);
+		self::assertCount(3, $rows, 'team, solo player, add');
 		self::assertStringStartsWith('A. 🛡 Первая', $rows[0][0]['text']);
 		self::assertStringStartsWith('https://pop1.example.com/webapp/team.html?ctx=', $rows[0][0]['web_app']['url']);
-		self::assertSame('➕ Добавить команду', $rows[1][0]['text']);
-		self::assertArrayHasKey('web_app', $rows[1][0]);
+		self::assertSame('🙋 @newsolo', $rows[1][0]['text']);
+		self::assertSame('osolo:' . $t->id . ':' . $newcomer->id, $rows[1][0]['callback_data']);
+		self::assertSame('➕ Добавить команду', $rows[2][0]['text']);
+		self::assertArrayHasKey('web_app', $rows[2][0]);
 		self::assertSame(
 			array_map(static fn (array $r): string => $r[0]['text'], $first['reply_markup']['inline_keyboard']),
-			array_map(static fn (array $r): string => $r[0]['text'], $rows),
+			[$rows[0][0]['text'], $rows[2][0]['text']],
+			'team and add buttons unchanged',
 		);
 	}
 

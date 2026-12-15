@@ -353,6 +353,10 @@ class Bootstrap {
 			null,
 			$this->team_lists,
 			$clock,
+			$dialog_api,
+			$this->solo_repo,
+			$this->logger,
+			$this->bot->username,
 		);
 		$this->team_list_sync = new TeamListSync(
 			$dialog_api,

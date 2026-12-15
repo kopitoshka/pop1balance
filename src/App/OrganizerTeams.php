@@ -7,22 +7,30 @@ namespace P1Bot\App;
 use DateTimeImmutable;
 use P1Bot\Domain\AccessPolicy;
 use P1Bot\Domain\Exception\DomainError;
+use P1Bot\Domain\Exception\NotFound;
 use P1Bot\Domain\Levels;
 use P1Bot\Domain\Lineup;
 use P1Bot\Domain\MoscowTime;
 use P1Bot\Domain\Model\Player;
+use P1Bot\Domain\Model\SoloPlayer;
 use P1Bot\Domain\Model\TeamEntry;
 use P1Bot\Domain\Model\Tournament;
 use P1Bot\Domain\TeamService;
 use P1Bot\Domain\TournamentService;
 use P1Bot\Domain\TournamentStatus;
 use P1Bot\Repository\PlayerRepository;
+use P1Bot\Repository\SoloPlayerRepository;
 use P1Bot\Repository\TeamListRepository;
 use P1Bot\Repository\TeamRepository;
 use P1Bot\Support\Clock;
+use P1Bot\Support\Logger;
 use P1Bot\Telegram\TelegramApi;
+use P1Bot\Telegram\TelegramError;
 use P1Bot\View\AnnouncementView;
+use P1Bot\View\DeepLink;
 use P1Bot\View\Html;
+use P1Bot\View\Messages;
+use Throwable;
 
 /**
 	Organizer/owner private list «👥 Команды» of a tournament. Each team button opens the team
@@ -30,6 +38,12 @@ use P1Bot\View\Html;
 	captain change, letters and disbanding all happen inside the form.
 */
 class OrganizerTeams {
+	/**
+		Telegram allows 100 buttons in one inline keyboard.
+	*/
+	public const MAX_BUTTONS = 100;
+	public const SOLO_PER_ROW = 3;
+
 
 	public function __construct(
 		protected TelegramApi $api,
@@ -41,6 +55,10 @@ class OrganizerTeams {
 		protected ?TeamForm $form = null,
 		protected ?TeamListRepository $lists = null,
 		protected ?Clock $clock = null,
+		protected ?TelegramApi $screen_api = null,
+		protected ?SoloPlayerRepository $solos = null,
+		protected ?Logger $logger = null,
+		protected string $bot_username = '',
 	) {
 	}
 
@@ -103,10 +121,11 @@ class OrganizerTeams {
 	}
 
 	/**
-		What the list shows, without anything tied to one viewer: its text and the team buttons.
+		What the list shows, without anything tied to one viewer: its text, the team buttons and the
+		solo player buttons.
 		A closing note (the tournament no longer takes changes) goes to the end of the text.
 
-		@return array{text: string, teams: list<array{team_id: int, text: string}>}
+		@return array{text: string, teams: list<array{team_id: int, text: string}>, solos: list<array{player_id: int, text: string}>}
 	*/
 	public function view(Tournament $t, ?string $note = null): array {
 		$lineup = $this->tournaments->lineup($t->id);
@@ -166,10 +185,15 @@ class OrganizerTeams {
 				// The live level used for team points; an unrated player counts as the default level.
 				$line .= ' · lvl.' . Levels::format($this->teams->liveLevel($solo->player_id));
 				$line .= ' · ' . self::timeLabel($solo->created_at);
+				$solo_player = $this->players->find($solo->player_id);
 				$entries[] = [
 					'time' => $solo->created_at->getTimestamp(),
 					'order' => count($entries),
 					'lines' => [$line],
+					'solo' => [
+						'player_id' => $solo->player_id,
+						'text' => mb_substr('🙋 ' . ($solo_player !== null ? $solo_player->name() : '#' . $solo->player_id), 0, 64),
+					],
 				];
 			}
 		}
@@ -187,6 +211,13 @@ class OrganizerTeams {
 				$lines[] = $line;
 			}
 		}
+		// Solo buttons follow the text order (chronological).
+		$solo_buttons = [];
+		foreach ($entries as $entry) {
+			if (isset($entry['solo'])) {
+				$solo_buttons[] = $entry['solo'];
+			}
+		}
 
 		foreach ($this->totalsLines($t, $lineup, $teams === []) as $i => $line) {
 			if ($i === 0) {
@@ -198,7 +229,7 @@ class OrganizerTeams {
 			$lines[] = '';
 			$lines[] = Html::e($note);
 		}
-		return ['text' => implode("\n", $lines), 'teams' => $buttons];
+		return ['text' => implode("\n", $lines), 'teams' => $buttons, 'solos' => $solo_buttons];
 	}
 
 	/**
@@ -248,9 +279,13 @@ class OrganizerTeams {
 
 	/**
 		The keyboard of a list for one viewer: a button per team (Mini App form, or the team card
-		when the form is not available) and «➕ Добавить команду» when the form is.
+		when the form is not available), then one button per solo player, 3 per row, and
+		«➕ Добавить команду» last when the form is.
 
-		@param array{text: string, teams: list<array{team_id: int, text: string}>} $view
+		Telegram allows 100 buttons in a keyboard. When there are more solo players than fit, only the
+		first ones (in text order) get a button; the text still lists them all.
+
+		@param array{text: string, teams: list<array{team_id: int, text: string}>, solos: list<array{player_id: int, text: string}>} $view
 		@return list<list<array<string, mixed>>>
 	*/
 	public function keyboard(array $view, Player $actor, int $chat_id, int $tournament_id): array {
@@ -260,6 +295,18 @@ class OrganizerTeams {
 			$rows[] = [$button ?? ['text' => $team['text'], 'callback_data' => 'tcard:' . $team['team_id']]];
 		}
 		$add = $this->form?->button($actor, $chat_id, $tournament_id, null, null, '➕ Добавить команду');
+		$room = self::MAX_BUTTONS - count($rows) - ($add !== null ? 1 : 0);
+		$solo_row = [];
+		foreach (array_slice($view['solos'], 0, max(0, $room)) as $solo) {
+			$solo_row[] = ['text' => $solo['text'], 'callback_data' => 'osolo:' . $tournament_id . ':' . $solo['player_id']];
+			if (count($solo_row) === self::SOLO_PER_ROW) {
+				$rows[] = $solo_row;
+				$solo_row = [];
+			}
+		}
+		if ($solo_row !== []) {
+			$rows[] = $solo_row;
+		}
 		if ($add !== null) {
 			$rows[] = [$add];
 		}
@@ -267,13 +314,192 @@ class OrganizerTeams {
 	}
 
 	/**
-		Fingerprint of what the viewer sees: the text, the buttons and whether the add button is there.
+		Fingerprint of what the viewer sees: the text, the team and solo buttons and whether the add
+		button is there.
 		Mini App links carry a fresh token every time, so the links themselves are left out.
 
-		@param array{text: string, teams: list<array{team_id: int, text: string}>} $view
+		@param array{text: string, teams: list<array{team_id: int, text: string}>, solos: list<array{player_id: int, text: string}>} $view
 	*/
 	public function signature(array $view, Player $actor): string {
 		$with_form = $this->form !== null && $this->form->isAvailable() && $actor->tg_user_id !== null;
-		return sha1($view['text'] . "\n" . json_encode($view['teams'], JSON_UNESCAPED_UNICODE) . "\n" . ($with_form ? 'form' : 'cards'));
+		return sha1($view['text'] . "\n" . json_encode([$view['teams'], $view['solos']], JSON_UNESCAPED_UNICODE) . "\n" . ($with_form ? 'form' : 'cards'));
+	}
+
+	/**
+		The tracked list message of this user, if the pressed message is it.
+	*/
+	protected function trackedHere(Player $actor, int $chat_id, ?int $message_id): ?array {
+		if ($this->lists === null || $message_id === null) {
+			return null;
+		}
+		$row = $this->lists->find($actor->id);
+		if ($row === null || $row['chat_id'] !== $chat_id || $row['message_id'] !== $message_id) {
+			return null;
+		}
+		return $row;
+	}
+
+	/**
+		Edits the pressed message. When it is the user's tracked list, the edit does not stop the
+		tracking, and the message remembers which screen it shows now.
+	*/
+	protected function showScreen(
+		Player $actor,
+		int $chat_id,
+		?int $message_id,
+		string $text,
+		array $rows,
+		string $screen,
+	): void {
+		$tracked = $this->trackedHere($actor, $chat_id, $message_id);
+		$options = ['reply_markup' => ['inline_keyboard' => $rows]];
+		if ($message_id === null) {
+			$this->api->sendMessage($chat_id, $text, null, $options);
+			return;
+		}
+		$api = $tracked !== null && $this->screen_api !== null ? $this->screen_api : $this->api;
+		try {
+			$api->editMessageText($chat_id, $message_id, $text, $options);
+		} catch (TelegramError $e) {
+			if (!$e->isNotModified()) {
+				throw $e;
+			}
+		}
+		if ($tracked !== null && $this->lists !== null) {
+			$this->lists->setScreen($actor->id, $chat_id, $message_id, $screen);
+		}
+	}
+
+	/**
+		«◀️ К списку»: the pressed message shows the list again and is tracked as the user's list.
+	*/
+	public function showListInPlace(int $chat_id, ?int $message_id, Tournament $t, Player $actor): void {
+		if (!$this->canManage($t, $actor)) {
+			throw new DomainError('Команды турнира правит только организатор или главный админ.');
+		}
+		$view = $this->view($t);
+		$rows = $this->keyboard($view, $actor, $chat_id, $t->id);
+		if ($message_id === null || $this->lists === null || $this->clock === null) {
+			$this->sendList($chat_id, $t, $actor, $message_id);
+			return;
+		}
+		$api = $this->screen_api ?? $this->api;
+		try {
+			$api->editMessageText($chat_id, $message_id, $view['text'], ['reply_markup' => ['inline_keyboard' => $rows]]);
+		} catch (TelegramError $e) {
+			if (!$e->isNotModified()) {
+				throw $e;
+			}
+		}
+		$this->lists->replace($actor->id, $t->id, $chat_id, $message_id, $this->signature($view, $actor), $this->clock->now());
+	}
+
+	/**
+		The solo player of this tournament, or null when they are not solo there any more.
+	*/
+	protected function soloOf(Tournament $t, int $player_id): ?SoloPlayer {
+		return $this->solos?->find($t->id, $player_id);
+	}
+
+	protected function assertManager(Tournament $t, Player $actor): void {
+		if (!$this->canManage($t, $actor)) {
+			throw new DomainError('Соло игроков турнира правит только организатор или главный админ.');
+		}
+	}
+
+	/**
+		Solo card: who, level, sign-up time, main or запас, and the tournament.
+	*/
+	public function showSoloCard(int $chat_id, ?int $message_id, Tournament $t, int $player_id, Player $actor): bool {
+		$this->assertManager($t, $actor);
+		$solo = $this->soloOf($t, $player_id);
+		if ($solo === null) {
+			return false;
+		}
+		$player = $this->players->find($player_id);
+		$level = $this->teams->liveLevel($player_id);
+		$who = $player !== null ? Html::e($player->name()) : '#' . $player_id;
+		if ($player !== null && $player->hasIgn() && $player->username !== null && $player->username !== '') {
+			$who .= ' (' . $player->link('@' . Html::e($player->username)) . ')';
+		} elseif ($player !== null) {
+			$who = $player->lineupLabel();
+		}
+		$lines = [
+			'🙋 ' . $who . ' · lvl.' . Html::e(Levels::format($level)) . ' · ' . Html::e(Levels::name($level)),
+			'',
+		];
+		if ($solo->created_at !== null) {
+			$lines[] = 'Записался: ' . DateTimeImmutable::createFromInterface($solo->created_at)
+				->setTimezone(MoscowTime::zone())->format('d.m H:i') . ' МСК';
+		}
+		$reserve = $this->tournaments->lineup($t->id)->placementOf($player_id) === 'reserve';
+		$lines[] = 'Статус: ' . ($reserve ? 'запас' : 'в основе');
+		$lines[] = '';
+		$lines[] = '🏆 ' . Html::e($t->title) . ' · №' . $t->id;
+		$this->showScreen($actor, $chat_id, $message_id, implode("\n", $lines), [
+			[['text' => '❌ Удалить из турнира', 'callback_data' => 'osolodel:' . $t->id . ':' . $player_id]],
+			[['text' => '◀️ К списку', 'callback_data' => 'olist:' . $t->id]],
+		], 'solo');
+		return true;
+	}
+
+	public function showSoloRemoveConfirm(int $chat_id, ?int $message_id, Tournament $t, int $player_id, Player $actor): bool {
+		$this->assertManager($t, $actor);
+		if ($this->soloOf($t, $player_id) === null) {
+			return false;
+		}
+		$player = $this->players->find($player_id);
+		$name = $player !== null ? $player->name() : '#' . $player_id;
+		$text = 'Удалить ' . Html::e($name) . ' из турнира «' . Html::e($t->title) . '»?';
+		$this->showScreen($actor, $chat_id, $message_id, $text, [[
+			['text' => 'Да, удалить', 'callback_data' => 'osoloyes:' . $t->id . ':' . $player_id],
+			['text' => 'Отмена', 'callback_data' => 'osolo:' . $t->id . ':' . $player_id],
+		]], 'solo');
+		return true;
+	}
+
+	/**
+		Removes the solo player (permission and lineup rules in TeamService), tells them by DM when
+		they can receive it, and shows the list again in the same message.
+
+		@return bool false when the player is not solo any more
+	*/
+	public function removeSolo(int $chat_id, ?int $message_id, Tournament $t, int $player_id, Player $actor): bool {
+		$this->assertManager($t, $actor);
+		try {
+			$this->teams->removeSoloByOrganizer($actor->id, $t->id, $player_id);
+		} catch (NotFound $e) {
+			return false;
+		}
+		$this->logger?->info(sprintf(
+			'organizer %d removed solo player %d from tournament %d',
+			$actor->id,
+			$player_id,
+			$t->id,
+		));
+		$this->dmRemovedSolo($t, $player_id);
+		$this->showListInPlace($chat_id, $message_id, $this->tournaments->get($t->id), $actor);
+		return true;
+	}
+
+	/**
+		«Организатор убрал тебя из турнира …» to the removed player, only if they can get DMs.
+		Never throws.
+	*/
+	protected function dmRemovedSolo(Tournament $t, int $player_id): void {
+		try {
+			$player = $this->players->find($player_id);
+			if ($player === null || $player->tg_user_id === null || !$this->players->dmOk($player_id)) {
+				return;
+			}
+			$this->api->sendMessage(
+				$player->tg_user_id,
+				'Организатор убрал тебя из турнира «' . Html::e($t->title) . '».',
+				null,
+				DeepLink::button(Messages::GROUP_REDIRECT_BUTTON, DeepLink::tournament($this->bot_username, $t->id)),
+			);
+		} catch (Throwable $e) {
+			$this->logger?->exception($e, sprintf('solo removed DM to player %d (tournament %d)', $player_id, $t->id));
+		}
 	}
 }

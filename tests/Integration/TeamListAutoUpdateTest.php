@@ -72,8 +72,9 @@ class TeamListAutoUpdateTest extends IntegrationTestCase {
 		self::assertCount(1, $edits);
 		self::assertSame($message_id, $edits[0]['message_id']);
 		self::assertStringContainsString('🙋 <a href="https://t.me/newsolo">@newsolo</a> · lvl.3', $edits[0]['text']);
-		self::assertSame(self::buttonTexts($first_list), self::buttonTexts($edits[0]), 'the same buttons');
-		self::assertSame($first_list['reply_markup']['inline_keyboard'], $edits[0]['reply_markup']['inline_keyboard']);
+		self::assertSame(['A. 🛡 Первая · 2/2'], self::buttonTexts($first_list));
+		self::assertSame(['A. 🛡 Первая · 2/2', '🙋 @newsolo'], self::buttonTexts($edits[0]), 'team button kept, the new solo player gets a button');
+		self::assertSame($first_list['reply_markup']['inline_keyboard'][0], $edits[0]['reply_markup']['inline_keyboard'][0]);
 	}
 
 	public function testListIsEditedAfterATeamIsCreatedAndAfterAPlayerLeaves(): void {

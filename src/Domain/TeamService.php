@@ -490,6 +490,20 @@ class TeamService {
 		});
 	}
 
+	/**
+		Organizer/owner/superadmin removes a solo player from the tournament. Same rules as other
+		organizer lineup edits: only while the tournament is in REGISTRATION or CLOSED.
+		Throws NotFound when the player is not solo there any more.
+	*/
+	public function removeSoloByOrganizer(int $actor_id, int $tournament_id, int $player_id): void {
+		$tournament = $this->tournaments->find($tournament_id) ?? throw new NotFound('Такого турнира нет.');
+		$this->access->assertCanManageTournament($tournament, $actor_id);
+		$this->changeableTournament($tournament_id, $actor_id);
+		if (!$this->solos->remove($tournament_id, $player_id)) {
+			throw new NotFound('Этот игрок уже не записан соло на турнир.');
+		}
+	}
+
 	public function leaveSolo(int $tournament_id, int $player_id): void {
 		$this->changeableTournament($tournament_id, $player_id);
 		if (!$this->solos->remove($tournament_id, $player_id)) {

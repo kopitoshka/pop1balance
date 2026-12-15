@@ -66,7 +66,7 @@ class OrganizerTeamsTimeTest extends IntegrationTestCase {
 		self::assertStringContainsString('🙋 <a href="https://t.me/latesolo">@latesolo</a> · lvl.3 · 09.11 15:20', $text);
 		self::assertStringContainsString('Вторая · 2/2 · lvl.6 · 09.11 15:30', $text);
 		// Buttons stay in team creation order and are not reordered by the text.
-		self::assertCount(2, $buttons);
+		self::assertCount(4, $buttons, 'two teams and two solo players');
 		self::assertStringStartsWith('A. 🛡 Первая', $buttons[0]);
 		self::assertStringStartsWith('B. 🛡 Вторая', $buttons[1]);
 	}
@@ -162,6 +162,6 @@ class OrganizerTeamsTimeTest extends IntegrationTestCase {
 		self::assertStringContainsString('@half</a> · lvl.3,5 · 09.11 15:00', $text);
 		self::assertStringContainsString('@tank</a> · lvl.5 · 09.11 15:10', $text);
 		self::assertStringContainsString('@unrated</a> · lvl.3 · 09.11 15:20', $text);
-		self::assertSame([], $buttons);
+		self::assertSame(['🙋 @half', '🙋 @tank', '🙋 @unrated'], $buttons);
 	}
 }

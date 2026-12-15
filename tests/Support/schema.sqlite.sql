@@ -127,7 +127,8 @@ CREATE TABLE team_list_messages (
 	chat_id         INTEGER NOT NULL,
 	message_id      INTEGER NOT NULL,
 	signature       TEXT NOT NULL,
-	updated_at      TEXT NOT NULL
+	updated_at      TEXT NOT NULL,
+	screen          TEXT NOT NULL DEFAULT 'list'
 );
 CREATE INDEX idx_team_list_message ON team_list_messages(chat_id, message_id);
 CREATE INDEX idx_team_list_tournament ON team_list_messages(tournament_id);

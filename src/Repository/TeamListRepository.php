@@ -39,6 +39,16 @@ class TeamListRepository {
 		$this->db->run('DELETE FROM team_list_messages WHERE chat_id = :c AND message_id = :m', ['c' => $chat_id, 'm' => $message_id]);
 	}
 
+	/**
+		Remembers which screen the user's tracked message shows ('list' or a solo card).
+	*/
+	public function setScreen(int $player_id, int $chat_id, int $message_id, string $screen): void {
+		$this->db->run(
+			'UPDATE team_list_messages SET screen = :s WHERE player_id = :p AND chat_id = :c AND message_id = :m',
+			['s' => $screen, 'p' => $player_id, 'c' => $chat_id, 'm' => $message_id],
+		);
+	}
+
 	public function isTracked(int $chat_id, int $message_id): bool {
 		return $this->db->fetchValue(
 			'SELECT 1 FROM team_list_messages WHERE chat_id = :c AND message_id = :m',
@@ -54,10 +64,10 @@ class TeamListRepository {
 	}
 
 	/**
-		@return list<array{player_id: int, tournament_id: int, chat_id: int, message_id: int, signature: string, updated_at: DateTimeImmutable}>
+		@return list<array{player_id: int, tournament_id: int, chat_id: int, message_id: int, signature: string, updated_at: DateTimeImmutable, screen: string}>
 	*/
 	public function all(): array {
-		$rows = $this->db->fetchAll('SELECT player_id, tournament_id, chat_id, message_id, signature, updated_at FROM team_list_messages ORDER BY player_id');
+		$rows = $this->db->fetchAll('SELECT player_id, tournament_id, chat_id, message_id, signature, updated_at, screen FROM team_list_messages ORDER BY player_id');
 		$list = [];
 		foreach ($rows as $row) {
 			$list[] = [
@@ -67,13 +77,14 @@ class TeamListRepository {
 				'message_id' => (int) $row['message_id'],
 				'signature' => (string) $row['signature'],
 				'updated_at' => DateFormat::fromDb((string) $row['updated_at']),
+				'screen' => (string) ($row['screen'] ?? 'list'),
 			];
 		}
 		return $list;
 	}
 
 	/**
-		@return array{player_id: int, tournament_id: int, chat_id: int, message_id: int, signature: string, updated_at: DateTimeImmutable}|null
+		@return array{player_id: int, tournament_id: int, chat_id: int, message_id: int, signature: string, updated_at: DateTimeImmutable, screen: string}|null
 	*/
 	public function find(int $player_id): ?array {
 		foreach ($this->all() as $row) {

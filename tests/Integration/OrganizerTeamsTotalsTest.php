@@ -49,7 +49,7 @@ class OrganizerTeamsTotalsTest extends IntegrationTestCase {
 			self::footer($text),
 			$text,
 		);
-		self::assertCount(4, $buttons, 'buttons are still one per team');
+		self::assertCount(5, $buttons, 'one per team plus the solo player');
 	}
 
 	public function testFormingTeamMembersAreCountedAsSignedUpPlayers(): void {

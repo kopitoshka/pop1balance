@@ -72,10 +72,14 @@ class TeamListSync {
 	}
 
 	/**
-		@param array{player_id: int, tournament_id: int, chat_id: int, message_id: int, signature: string, updated_at: \DateTimeImmutable} $row
+		@param array{player_id: int, tournament_id: int, chat_id: int, message_id: int, signature: string, updated_at: \DateTimeImmutable, screen: string} $row
 	*/
 	protected function refresh(array $row): void {
 		try {
+			if ($row['screen'] !== 'list') {
+				// A solo card or confirmation opened from the list: do not overwrite it.
+				return;
+			}
 			$viewer = $this->players->find($row['player_id']);
 			try {
 				$t = $this->tournaments->get($row['tournament_id']);
