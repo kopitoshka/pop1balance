@@ -506,6 +506,15 @@ Messages stay under Telegram's 4096 characters: the list is split into several m
 tournament block is cut with «…и ещё N строк. Полный состав: /tournaments N», `/tournaments N` sends the full lineup in parts.
 When the AI calls `list_tournaments`, the bot sends this block itself and the model only adds a short phrase.
 
+### Auto-delete of group replies
+
+Bot replies to messages and buttons in groups (chat_id < 0) are deleted `GROUP_AUTO_DELETE_SECONDS` (30) after they
+were sent; 0 turns it off. Allow-list: `UpdateRouter` opens a scope around group messages, edited group messages and
+group button presses, and `GroupDeletionApi` queues every message sent to a group while a scope is open in
+`group_message_deletions` (so every part of a multi-part reply). Announcements, the greeting and reminders are sent
+outside any scope and stay. `bin/cron.php` checks the queue every 5 s for about 55 s, deletes due rows per chat with
+`deleteMessages` (fallback `deleteMessage`), treats gone messages as done and drops rows older than 48 h.
+
 ### Creating a tournament (draft → card → confirmation)
 
 Every tournament has a level (see below). There is no "no level" option any more

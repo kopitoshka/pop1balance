@@ -180,4 +180,15 @@ class BotApi implements TelegramApi {
 		}
 		return $target;
 	}
+
+	public function deleteMessage(int $chat_id, int $message_id): void {
+		$this->call('deleteMessage', ['chat_id' => $chat_id, 'message_id' => $message_id]);
+	}
+
+	/**
+		@param list<int> $message_ids
+	*/
+	public function deleteMessages(int $chat_id, array $message_ids): void {
+		$this->call('deleteMessages', ['chat_id' => $chat_id, 'message_ids' => array_values($message_ids)]);
+	}
 }

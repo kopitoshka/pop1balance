@@ -98,6 +98,12 @@ return [
 		'batch_size'          => Env::int('ROOM_CODE_BATCH_SIZE', 25),
 		'batch_pause_ms'      => Env::int('ROOM_CODE_BATCH_PAUSE_MS', 1000),
 	],
+	// Auto-delete of bot replies in groups: queued replies (help, lists, redirects, errors, ...) are
+	// deleted this many seconds after they were sent. 0 = off. Announcements, the greeting and
+	// reminders are never queued.
+	'group_auto_delete' => [
+		'seconds' => Env::int('GROUP_AUTO_DELETE_SECONDS', 30),
+	],
 	'admins_cache_minutes'     => Env::int('ADMINS_CACHE_MINUTES', 10),
 	'conversation_ttl_minutes' => Env::int('CONVERSATION_TTL_MINUTES', 30),
 	// The bot's name for the AI (she speaks in the feminine gender); empty = no name

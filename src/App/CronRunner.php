@@ -52,6 +52,7 @@ class CronRunner {
 		protected ?TournamentImages $images = null,
 		protected ?TeamListSync $list_sync = null,
 		protected ?RoomCode $room_code = null,
+		protected ?GroupMessageDeleter $group_deleter = null,
 	) {
 	}
 
@@ -98,12 +99,16 @@ class CronRunner {
 			$this->logger->exception($e, 'room code queue');
 		}
 
+		// Queued group replies: checked every few seconds until the end of this minute.
+		$group_deleted = $this->group_deleter?->runLoop() ?? 0;
+
 		return [
 			'images_swept' => $images_swept,
 			'reminders' => $reminders,
 			'status_changes' => count($changed),
 			'drafts_purged' => count($purged),
 			'conversations_deleted' => $this->conversations->deleteExpired($this->clock->now()),
+			'group_messages_deleted' => $group_deleted,
 		];
 	}
 

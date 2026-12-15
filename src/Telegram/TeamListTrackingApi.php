@@ -62,4 +62,11 @@ class TeamListTrackingApi implements TelegramApi {
 		$this->api->deleteMyCommands($scope);
 	}
 
+	public function deleteMessage(int $chat_id, int $message_id): void {
+		$this->api->deleteMessage($chat_id, $message_id);
+	}
+
+	public function deleteMessages(int $chat_id, array $message_ids): void {
+		$this->api->deleteMessages($chat_id, $message_ids);
+	}
 }

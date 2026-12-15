@@ -114,6 +114,8 @@ abstract class IntegrationTestCase extends TestCase {
 			// Off for the other tests, which send many group requests in a row; GroupRateLimitTest turns it on.
 			'group_rate_limit' => ['max_requests' => 0, 'window_minutes' => 5],
 			'paths' => ['media' => $this->media_dir],
+			// Tests run one deletion pass per cron run, without sleeping.
+			'group_auto_delete' => ['seconds' => 30, 'interval_seconds' => 5, 'loop_seconds' => 0],
 			'random' => new FixedRandom(0),
 		];
 	}

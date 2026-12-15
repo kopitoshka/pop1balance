@@ -18,6 +18,7 @@ use P1Bot\Support\DialogLog;
 use P1Bot\Support\Logger;
 use P1Bot\Telegram\BotIdentity;
 use P1Bot\Telegram\ChatAdminSync;
+use P1Bot\Telegram\GroupDeletionApi;
 use P1Bot\Telegram\Message;
 use P1Bot\Telegram\TelegramApi;
 use P1Bot\Telegram\TgUser;
@@ -54,6 +55,7 @@ class UpdateRouter {
 		protected ?GroupChat $group_chat = null,
 		protected ?TeamListSync $list_sync = null,
 		protected ?GroupRateLimit $rate_limit = null,
+		protected ?GroupDeletionApi $group_deletions = null,
 	) {
 	}
 
@@ -80,33 +82,18 @@ class UpdateRouter {
 		}
 		if ($update->callback_query !== null) {
 			$query = $update->callback_query;
-			if ($query->chat_id === null || $query->from->is_bot) {
-				$this->log($update, null, 'ignored: callback without chat or from a bot');
-				return;
+			// Buttons pressed in a group (sug:, old pcancel, ...): their replies are queued for deletion.
+			$scope = $query->chat_id !== null && $query->chat_id < 0 && $this->group_deletions !== null;
+			if ($scope) {
+				$this->group_deletions->begin();
 			}
-			$this->log($update, null, $this->callbacks->describe($query), [
-				'chat' => $query->chat_id,
-				'from' => $query->from->id,
-				'username' => $query->from->username,
-			]);
-			// Private chats get a chats row too (dialog memory refers to it); groups are id < 0.
-			$this->chats->ensure(
-				$query->chat_id,
-				$query->chat_id < 0 ? $query->chat_title : $query->from->displayName(),
-			);
-			$player = $this->upsertPlayer($query->from);
-			if ($this->dialogs !== null) {
-				$this->dialogs->begin(
-					$query->from,
-					$query->chat_id,
-					$query->chat_id < 0 ? 'supergroup' : 'private',
-					$query->chat_title,
-					$query->message_id,
-					$query->id,
-				);
-				$this->dialogs->user('[кнопка] ' . ($query->button_text !== '' ? $query->button_text : $query->data));
+			try {
+				$this->onCallback($update);
+			} finally {
+				if ($scope) {
+					$this->group_deletions->end();
+				}
 			}
-			$this->callbacks->handle($query, $player);
 			return;
 		}
 		if ($update->message !== null) {
@@ -118,6 +105,40 @@ class UpdateRouter {
 			return;
 		}
 		$this->log($update, null, 'ignored: unsupported update type');
+	}
+
+	protected function onCallback(Update $update): void {
+		$query = $update->callback_query;
+		if ($query === null) {
+			return;
+		}
+		if ($query->chat_id === null || $query->from->is_bot) {
+			$this->log($update, null, 'ignored: callback without chat or from a bot');
+			return;
+		}
+		$this->log($update, null, $this->callbacks->describe($query), [
+			'chat' => $query->chat_id,
+			'from' => $query->from->id,
+			'username' => $query->from->username,
+		]);
+		// Private chats get a chats row too (dialog memory refers to it); groups are id < 0.
+		$this->chats->ensure(
+			$query->chat_id,
+			$query->chat_id < 0 ? $query->chat_title : $query->from->displayName(),
+		);
+		$player = $this->upsertPlayer($query->from);
+		if ($this->dialogs !== null) {
+			$this->dialogs->begin(
+				$query->from,
+				$query->chat_id,
+				$query->chat_id < 0 ? 'supergroup' : 'private',
+				$query->chat_title,
+				$query->message_id,
+				$query->id,
+			);
+			$this->dialogs->user('[кнопка] ' . ($query->button_text !== '' ? $query->button_text : $query->data));
+		}
+		$this->callbacks->handle($query, $player);
 	}
 
 	/**
@@ -148,7 +169,17 @@ class UpdateRouter {
 		}
 		$this->log($update, $message, ($is_private ? 'private: ' : '') . 'edited: replied once');
 		$this->beginDialog($message, '[исправлено] ');
-		$this->api->sendMessage($message->chat_id, Html::e(Messages::EDITED_MESSAGE), $message->message_id);
+		$scope = !$is_private && $this->group_deletions !== null;
+		if ($scope) {
+			$this->group_deletions->begin();
+		}
+		try {
+			$this->api->sendMessage($message->chat_id, Html::e(Messages::EDITED_MESSAGE), $message->message_id);
+		} finally {
+			if ($scope) {
+				$this->group_deletions->end();
+			}
+		}
 	}
 
 	protected function onMessage(Update $update, Message $message): void {
@@ -164,6 +195,18 @@ class UpdateRouter {
 			$this->log($update, $message, 'ignored: from a bot or no sender');
 			return;
 		}
+		// Every reply to a group message (including the rate-limit notice) is queued for deletion.
+		if ($this->group_deletions !== null) {
+			$this->group_deletions->begin();
+		}
+		try {
+			$this->onGroupMessage($update, $message);
+		} finally {
+			$this->group_deletions?->end();
+		}
+	}
+
+	protected function onGroupMessage(Update $update, Message $message): void {
 
 		// Remember every human the bot can see in groups (tg id + username), even if we ignore the text.
 		$this->chats->ensure($message->chat_id, $message->chat_title);

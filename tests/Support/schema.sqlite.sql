@@ -226,3 +226,15 @@ CREATE TABLE room_code_deliveries (
 	sent_at         TEXT NULL,
 	PRIMARY KEY (send_id, player_id)
 );
+
+CREATE TABLE group_message_deletions (
+	id          INTEGER PRIMARY KEY AUTOINCREMENT,
+	chat_id     INTEGER NOT NULL,
+	message_id  INTEGER NOT NULL,
+	delete_after TEXT NOT NULL,
+	attempts    INTEGER NOT NULL DEFAULT 0,
+	created_at  TEXT NOT NULL,
+	UNIQUE (chat_id, message_id)
+);
+CREATE INDEX idx_group_deletions_due ON group_message_deletions(delete_after);
+CREATE INDEX idx_group_deletions_created ON group_message_deletions(created_at);

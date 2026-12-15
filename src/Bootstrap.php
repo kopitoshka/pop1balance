@@ -14,6 +14,7 @@ use P1Bot\App\Announcer;
 use P1Bot\App\CreateAccess;
 use P1Bot\App\CreateTournamentForm;
 use P1Bot\App\GroupChat;
+use P1Bot\App\GroupMessageDeleter;
 use P1Bot\App\CronRunner;
 use P1Bot\App\DraftCards;
 use P1Bot\App\GroupRateLimit;
@@ -82,7 +83,9 @@ use P1Bot\Telegram\BotApi;
 use P1Bot\Telegram\BotIdentity;
 use P1Bot\Telegram\ChatAdminSync;
 use P1Bot\Telegram\DialogLoggingApi;
+use P1Bot\Telegram\GroupDeletionApi;
 use P1Bot\Telegram\TeamListTrackingApi;
+use P1Bot\Repository\GroupDeletionRepository;
 use P1Bot\Telegram\TelegramApi;
 
 /**
@@ -111,6 +114,8 @@ class Bootstrap {
 	public HttpClient $http;
 	public BotIdentity $bot;
 	public TelegramApi $telegram;
+	public GroupDeletionRepository $group_deletions;
+	public GroupDeletionApi $group_deletion_api;
 	public ChatAdminSync $admin_sync;
 	public UpdateRouter $router;
 	public Announcer $announcer;
@@ -222,6 +227,17 @@ class Bootstrap {
 		// itself edits through $dialog_api, past this decorator).
 		$this->team_lists = new TeamListRepository($db);
 		$this->telegram = new TeamListTrackingApi($dialog_api, $this->team_lists);
+		// Auto-delete of queued group replies: messages sent to groups while UpdateRouter has a
+		// group reply scope open are queued (allow-list).
+		$this->group_deletions = new GroupDeletionRepository($db);
+		$this->group_deletion_api = new GroupDeletionApi(
+			$this->telegram,
+			$this->group_deletions,
+			$clock,
+			(int) ($this->config['group_auto_delete']['seconds'] ?? 30),
+			$this->logger,
+		);
+		$this->telegram = $this->group_deletion_api;
 		$this->admin_sync = new ChatAdminSync(
 			$this->telegram,
 			$this->chats,
@@ -679,6 +695,7 @@ class Bootstrap {
 				(int) (($this->config['group_rate_limit'] ?? [])['max_requests'] ?? 3),
 				(int) (($this->config['group_rate_limit'] ?? [])['window_minutes'] ?? 5),
 			),
+			$this->group_deletion_api,
 		);
 	}
 
@@ -701,6 +718,15 @@ class Bootstrap {
 			$this->images,
 			$this->team_list_sync,
 			$this->room_code,
+			new GroupMessageDeleter(
+				$this->group_deletions,
+				$this->telegram,
+				$this->clock,
+				$this->logger,
+				(int) ($this->config['group_auto_delete']['seconds'] ?? 30),
+				(int) ($this->config['group_auto_delete']['interval_seconds'] ?? 5),
+				(int) ($this->config['group_auto_delete']['loop_seconds'] ?? 55),
+			),
 		);
 	}
 

@@ -28,6 +28,13 @@ interface TelegramApi {
 	*/
 	public function editMessageText(int $chat_id, int $message_id, string $text, array $options = []): void;
 
+	public function deleteMessage(int $chat_id, int $message_id): void;
+
+	/**
+		@param list<int> $message_ids 1..100 ids in that chat
+	*/
+	public function deleteMessages(int $chat_id, array $message_ids): void;
+
 	/**
 		$url may be a t.me/<bot>?start=... link: the client opens the private chat with the bot.
 	*/
