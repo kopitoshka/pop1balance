@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Соло игрок</title>
+	<script src="https://telegram.org/js/telegram-web-app.js"></script>
+	<link rel="stylesheet" href="create.css?v=2">
+	<link rel="stylesheet" href="team.css?v=3">
+</head>
+<body>
+	<main>
+		<h1 id="heading">🙋 Соло игрок</h1>
+		<div id="error" class="error banner" role="alert" hidden></div>
+		<p id="loading" class="hint">Открываю карточку…</p>
+		<div id="card" hidden>
+			<section class="solo-card">
+				<p id="who" class="solo-who"></p>
+				<p id="level" class="solo-level"></p>
+				<p id="signed" class="solo-line" hidden></p>
+				<p id="status" class="solo-line"></p>
+				<p id="tournament" class="solo-line solo-tournament"></p>
+			</section>
+			<section id="actions">
+				<label id="notify-row" class="solo-check" hidden>
+					<input type="checkbox" id="notify">
+					<span>Оповестить игрока</span>
+				</label>
+				<button type="button" id="remove" class="danger">❌ Удалить из турнира</button>
+			</section>
+			<section id="confirm" hidden>
+				<p id="confirm-text" class="solo-confirm"></p>
+				<div class="solo-buttons">
+					<button type="button" id="yes" class="solo-btn danger-bg">Да, удалить</button>
+					<button type="button" id="cancel" class="solo-btn">Отмена</button>
+				</div>
+			</section>
+		</div>
+	</main>
+	<script src="solo.js?v=1"></script>
+</body>
+</html>

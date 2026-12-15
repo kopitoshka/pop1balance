@@ -42,3 +42,21 @@
 .menu-card { width: 100%; background: var(--bg); border-radius: 14px 14px 0 0; padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); }
 .menu-card p { margin: 0 4px 8px; color: var(--hint); font-size: 13px; }
 .menu-card button { display: block; width: 100%; padding: 13px; margin-bottom: 6px; border: 0; border-radius: 10px; background: var(--sec); color: var(--fg); font-size: 16px; cursor: pointer; }
+
+/* Solo player popup (solo.html). */
+.solo-card { background: var(--sec); border-radius: 12px; padding: 12px 14px; margin: 0 0 16px; }
+.solo-card p { margin: 0 0 6px; }
+.solo-card p:last-child { margin: 0; }
+.solo-who { font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
+.solo-who .u { font-weight: 400; color: var(--link); }
+.solo-level { color: var(--link); }
+.solo-line { font-size: 15px; }
+.solo-tournament { color: var(--hint); margin-top: 10px !important; }
+.solo-check { display: flex; align-items: center; gap: 10px; padding: 12px 4px; font-size: 16px; cursor: pointer; }
+.solo-check input[type=checkbox] { width: 22px; height: 22px; margin: 0; accent-color: var(--btn); flex: 0 0 22px; }
+#remove { width: 100%; padding: 13px; border: 0; border-radius: 10px; background: var(--sec); font-size: 16px; }
+.solo-confirm { margin: 0 4px 12px; font-size: 16px; }
+.solo-buttons { display: flex; gap: 8px; }
+.solo-btn { flex: 1; padding: 13px; border: 0; border-radius: 10px; background: var(--sec); color: var(--fg); font-size: 16px; cursor: pointer; }
+.solo-btn.danger-bg { background: var(--err); color: #fff; }
+.solo-btn:disabled, #remove:disabled { opacity: .45; cursor: default; }

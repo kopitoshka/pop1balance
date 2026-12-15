@@ -15,6 +15,7 @@ class WebAppUrl {
 	public const CREATE_FORM = 'create.html';
 	public const TEAM_FORM = 'team.html';
 	public const PLAYER_FORM = 'player.html';
+	public const SOLO_FORM = 'solo.html';
 	/**
 		The single entry page of the Direct Mini App (BotFather /newapp URL): it opens the right form by start_param.
 	*/
@@ -78,6 +79,10 @@ class WebAppUrl {
 
 	public static function teamForm(string $webhook_url, string $token): ?string {
 		return self::withToken(self::page($webhook_url, self::TEAM_FORM), $token);
+	}
+
+	public static function soloForm(string $webhook_url, string $token): ?string {
+		return self::withToken(self::page($webhook_url, self::SOLO_FORM), $token);
 	}
 
 	public static function playerForm(string $webhook_url, string $token): ?string {

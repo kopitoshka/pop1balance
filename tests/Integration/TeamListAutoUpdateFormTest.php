@@ -49,7 +49,7 @@ class TeamListAutoUpdateFormTest extends IntegrationTestCase {
 		self::assertStringStartsWith('A. 🛡 Первая', $rows[0][0]['text']);
 		self::assertStringStartsWith('https://pop1.example.com/webapp/team.html?ctx=', $rows[0][0]['web_app']['url']);
 		self::assertSame('🙋 @newsolo', $rows[1][0]['text']);
-		self::assertSame('osolo:' . $t->id . ':' . $newcomer->id, $rows[1][0]['callback_data']);
+		self::assertStringStartsWith('https://pop1.example.com/webapp/solo.html?ctx=', $rows[1][0]['web_app']['url'], 'solo button opens the Mini App popup');
 		self::assertSame('➕ Добавить команду', $rows[2][0]['text']);
 		self::assertArrayHasKey('web_app', $rows[2][0]);
 		self::assertSame(

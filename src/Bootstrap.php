@@ -28,6 +28,7 @@ use P1Bot\App\PendingTextGuard;
 use P1Bot\App\PlayerForm;
 use P1Bot\App\SuperAdmin;
 use P1Bot\App\TournamentImages;
+use P1Bot\App\SoloForm;
 use P1Bot\App\TeamForm;
 use P1Bot\App\TeamCards;
 use P1Bot\App\PrivateGroups;
@@ -132,6 +133,7 @@ class Bootstrap {
 	public WebAppPicker $webapp_picker;
 	public CreateTournamentForm $create_form;
 	public TeamForm $team_form;
+	public SoloForm $solo_form;
 	public PlayerAdmin $player_admin;
 	public PlayerForm $player_form;
 	public SuperAdmin $super_admin;
@@ -401,6 +403,22 @@ class Bootstrap {
 			$this->dialogs,
 		);
 		$this->team_cards->setForm($this->team_form);
+		$this->solo_form = new SoloForm(
+			$this->webapp_contexts,
+			$this->players,
+			$this->solo_repo,
+			$this->teams,
+			$this->tournaments,
+			$this->access,
+			$this->announcer,
+			$this->telegram,
+			$clock,
+			(string) ($config['telegram']['token'] ?? ''),
+			(string) ($config['telegram']['webhook_url'] ?? ''),
+			$this->bot->username,
+			$this->logger,
+		);
+		$this->organizer_teams->setSoloForm($this->solo_form);
 		$this->organizer_teams->setForm($this->team_form);
 		$this->create_form = new CreateTournamentForm(
 			$this->webapp_contexts,

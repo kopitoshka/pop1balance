@@ -290,9 +290,16 @@ class OrganizerTeams {
 		return $n;
 	}
 
+	protected ?SoloForm $solo_form = null;
+
+	public function setSoloForm(SoloForm $solo_form): void {
+		$this->solo_form = $solo_form;
+	}
+
 	/**
 		The keyboard of a list for one viewer: a button per team (Mini App form, or the team card
-		when the form is not available), then one button per solo player, 3 per row, and
+		when the form is not available), then one button per solo player, 3 per row (Mini App popup,
+		or the inline solo card when the form is not available), and
 		«➕ Добавить команду» last when the form is.
 
 		Telegram allows 100 buttons in a keyboard. When there are more solo players than fit, only the
@@ -311,7 +318,8 @@ class OrganizerTeams {
 		$room = self::MAX_BUTTONS - count($rows) - ($add !== null ? 1 : 0);
 		$solo_row = [];
 		foreach (array_slice($view['solos'], 0, max(0, $room)) as $solo) {
-			$solo_row[] = ['text' => $solo['text'], 'callback_data' => 'osolo:' . $tournament_id . ':' . $solo['player_id']];
+			$button = $this->solo_form?->button($actor, $chat_id, $tournament_id, $solo['player_id'], $solo['text']);
+			$solo_row[] = $button ?? ['text' => $solo['text'], 'callback_data' => 'osolo:' . $tournament_id . ':' . $solo['player_id']];
 			if (count($solo_row) === self::SOLO_PER_ROW) {
 				$rows[] = $solo_row;
 				$solo_row = [];
