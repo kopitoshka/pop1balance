@@ -132,6 +132,18 @@ CREATE TABLE team_list_messages (
 CREATE INDEX idx_team_list_message ON team_list_messages(chat_id, message_id);
 CREATE INDEX idx_team_list_tournament ON team_list_messages(tournament_id);
 
+CREATE TABLE group_rate_hits (
+	id          INTEGER PRIMARY KEY AUTOINCREMENT,
+	player_id   INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+	created_at  TEXT NOT NULL
+);
+CREATE INDEX idx_group_rate_hits_player ON group_rate_hits(player_id, created_at);
+
+CREATE TABLE group_rate_notices (
+	player_id    INTEGER NOT NULL PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE,
+	notified_at  TEXT NOT NULL
+);
+
 CREATE TABLE conversations (
 	id              INTEGER PRIMARY KEY AUTOINCREMENT,
 	chat_id         INTEGER NOT NULL REFERENCES chats(id) ON DELETE CASCADE,

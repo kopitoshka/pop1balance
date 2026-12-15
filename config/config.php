@@ -84,6 +84,12 @@ return [
 		// Largest upload in bytes (the PHP upload_max_filesize / post_max_size must allow it)
 		'max_bytes' => max(1024, Env::int('MEDIA_MAX_BYTES', 5242880)),
 	],
+	// Requests to the bot in groups (commands, mentions, replies to the bot), per user across all
+	// groups, over a sliding window. Private chat is not limited. 0 in either value = no limit.
+	'group_rate_limit' => [
+		'max_requests'   => Env::int('GROUP_RATE_LIMIT_MAX', 3),
+		'window_minutes' => Env::int('GROUP_RATE_LIMIT_MINUTES', 5),
+	],
 	'admins_cache_minutes'     => Env::int('ADMINS_CACHE_MINUTES', 10),
 	'conversation_ttl_minutes' => Env::int('CONVERSATION_TTL_MINUTES', 30),
 	// The bot's name for the AI (she speaks in the feminine gender); empty = no name

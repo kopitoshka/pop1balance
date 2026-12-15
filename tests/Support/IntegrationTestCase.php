@@ -111,6 +111,8 @@ abstract class IntegrationTestCase extends TestCase {
 				'pair_bonus_offset' => 3,
 			],
 			'cron' => ['reminder_minutes' => [60, 15], 'finish_after_hours' => 2],
+			// Off for the other tests, which send many group requests in a row; GroupRateLimitTest turns it on.
+			'group_rate_limit' => ['max_requests' => 0, 'window_minutes' => 5],
 			'paths' => ['media' => $this->media_dir],
 			'random' => new FixedRandom(0),
 		];

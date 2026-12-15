@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace P1Bot\Handlers;
 
 use P1Bot\App\GroupChat;
+use P1Bot\App\GroupRateLimit;
 use P1Bot\App\GroupRedirect;
 use P1Bot\App\TeamListSync;
 use P1Bot\Domain\AccessPolicy;
@@ -52,6 +53,7 @@ class UpdateRouter {
 		protected ?DialogLog $dialogs = null,
 		protected ?GroupChat $group_chat = null,
 		protected ?TeamListSync $list_sync = null,
+		protected ?GroupRateLimit $rate_limit = null,
 	) {
 	}
 
@@ -181,6 +183,12 @@ class UpdateRouter {
 				$reason = 'ignored: ' . $this->whyNotAddressed($message);
 			}
 			$this->log($update, $message, $reason);
+			return;
+		}
+
+		// Limit per user in groups; an over-limit request is not handled.
+		if ($this->rate_limit !== null && !$this->rate_limit->allow($message, $actor)) {
+			$this->log($update, $message, 'group: over the request limit, not handled');
 			return;
 		}
 

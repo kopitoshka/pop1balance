@@ -16,6 +16,7 @@ use P1Bot\App\CreateTournamentForm;
 use P1Bot\App\GroupChat;
 use P1Bot\App\CronRunner;
 use P1Bot\App\DraftCards;
+use P1Bot\App\GroupRateLimit;
 use P1Bot\App\GroupRedirect;
 use P1Bot\App\TeamDisbandNotifier;
 use P1Bot\App\PlayerResolver;
@@ -54,6 +55,7 @@ use P1Bot\Repository\BalanceRepository;
 use P1Bot\Repository\ChatRepository;
 use P1Bot\Repository\EditedReplyRepository;
 use P1Bot\Repository\GroupNoticeRepository;
+use P1Bot\Repository\GroupRateRepository;
 use P1Bot\Repository\ConversationRepository;
 use P1Bot\Repository\PendingActionRepository;
 use P1Bot\Repository\PlayerRepository;
@@ -610,6 +612,16 @@ class Bootstrap {
 			$this->dialogs,
 			$this->group_chat,
 			$this->team_list_sync,
+			new GroupRateLimit(
+				$this->telegram,
+				new GroupRateRepository($db),
+				$this->access,
+				$this->bot,
+				$clock,
+				$this->logger,
+				(int) (($this->config['group_rate_limit'] ?? [])['max_requests'] ?? 3),
+				(int) (($this->config['group_rate_limit'] ?? [])['window_minutes'] ?? 5),
+			),
 		);
 	}
 
