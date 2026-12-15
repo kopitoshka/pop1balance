@@ -205,8 +205,8 @@ class OrganizerTeams {
 		Totals under the list, from the same lineup that decides «запас» and the counts shown above:
 		 - full / not full teams: all teams of the tournament, запас teams included (they are full);
 		   left out when team_size is 1;
-		 - «Записано игроков: N из M»: N = players in the main lineup (main teams + main solo), the
-		   capacity count of the bot; teams still forming do not take places and are not counted;
+		 - «Записано игроков: N из M»: N = everyone signed up or added: members of all teams (full,
+		   not full, запас) + all solo players (main and запас). N may be above M;
 		 - «Запасных игроков»: members of reserve teams + reserve solo players.
 		Empty when the tournament has no teams and no solo players.
 
@@ -230,9 +230,20 @@ class OrganizerTeams {
 			$lines[] = 'Записано полных команд: ' . $full;
 			$lines[] = 'Записано неполных команд: ' . $not_full;
 		}
-		$lines[] = sprintf('Записано игроков: %d из %d', $lineup->occupied(), $t->max_players);
+		$lines[] = sprintf('Записано игроков: %d из %d', $this->signedUpPlayers($t, $lineup), $t->max_players);
 		$lines[] = 'Запасных игроков: ' . $lineup->reserveCount();
 		return $lines;
+	}
+
+	/**
+		Everyone in the tournament: members of every team plus every solo player.
+	*/
+	protected function signedUpPlayers(Tournament $t, Lineup $lineup): int {
+		$n = count($lineup->main_solo) + count($lineup->reserve_solo);
+		foreach ($this->team_repo->listByTournament($t->id) as $team) {
+			$n += $this->teams->get($team->id)->size();
+		}
+		return $n;
 	}
 
 	/**

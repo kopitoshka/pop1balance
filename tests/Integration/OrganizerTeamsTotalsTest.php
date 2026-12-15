@@ -45,20 +45,20 @@ class OrganizerTeamsTotalsTest extends IntegrationTestCase {
 		[$text, $buttons] = $this->openList($t->id);
 		self::assertStringContainsString('Третья · запас', $text);
 		self::assertSame(
-			"Записано полных команд: 3\nЗаписано неполных команд: 1\nЗаписано игроков: 4 из 4\nЗапасных игроков: 3",
+			"Записано полных команд: 3\nЗаписано неполных команд: 1\nЗаписано игроков: 8 из 4\nЗапасных игроков: 3",
 			self::footer($text),
 			$text,
 		);
 		self::assertCount(4, $buttons, 'buttons are still one per team');
 	}
 
-	public function testFormingTeamMembersAreNotCountedAsSignedUpPlayers(): void {
+	public function testFormingTeamMembersAreCountedAsSignedUpPlayers(): void {
 		$t = $this->openTournament(3, '3,3,3', 12);
 		$this->app->teams->createTeam($t->id, $this->player('cap')->id, 'Секта', [$this->player('mate')->id]);
 		$this->app->teams->joinSolo($t->id, $this->player('solo')->id);
 		[$text] = $this->openList($t->id);
 		self::assertSame(
-			"Записано полных команд: 0\nЗаписано неполных команд: 1\nЗаписано игроков: 1 из 12\nЗапасных игроков: 0",
+			"Записано полных команд: 0\nЗаписано неполных команд: 1\nЗаписано игроков: 3 из 12\nЗапасных игроков: 0",
 			self::footer($text),
 			$text,
 		);
@@ -92,5 +92,17 @@ class OrganizerTeamsTotalsTest extends IntegrationTestCase {
 			"Записано полных команд: 0\nЗаписано неполных команд: 0\nЗаписано игроков: 1 из 20\nЗапасных игроков: 0",
 			self::footer((string) $edits[0]['text']),
 		);
+	}
+
+	public function testSignedUpPlayersCountEveryoneEvenAboveTheLimit(): void {
+		// 3 per team, 3 places: one full team fills the main lineup.
+		$t = $this->openTournament(3, '3,3,3', 3);
+		$this->app->teams->createTeam($t->id, $this->player('cap1')->id, 'Первая', [$this->player('m1')->id, $this->player('m2')->id]);
+		$this->app->teams->createTeam($t->id, $this->player('cap2')->id, 'Запасная', [$this->player('r1')->id, $this->player('r2')->id]);
+		$this->app->teams->createTeam($t->id, $this->player('cap3')->id, 'Неполная', [$this->player('f1')->id]);
+		$this->app->teams->joinSolo($t->id, $this->player('solo')->id);
+		[$text] = $this->openList($t->id);
+		self::assertStringContainsString('Запасная · запас', $text);
+		self::assertStringContainsString("Записано игроков: 9 из 3\nЗапасных игроков: 4", $text, $text);
 	}
 }
