@@ -61,9 +61,9 @@ class OrganizerTeamsTimeTest extends IntegrationTestCase {
 		$sorted = $positions;
 		sort($sorted);
 		self::assertSame($sorted, $positions, $text);
-		self::assertStringContainsString('🙋 <a href="https://t.me/earlysolo">@earlysolo</a> · 09.11 15:00', $text);
+		self::assertStringContainsString('🙋 <a href="https://t.me/earlysolo">@earlysolo</a> · lvl.3 · 09.11 15:00', $text);
 		self::assertStringContainsString('Первая · в сетке · lvl.6 · 09.11 15:10', $text);
-		self::assertStringContainsString('🙋 <a href="https://t.me/latesolo">@latesolo</a> · 09.11 15:20', $text);
+		self::assertStringContainsString('🙋 <a href="https://t.me/latesolo">@latesolo</a> · lvl.3 · 09.11 15:20', $text);
 		self::assertStringContainsString('Вторая · в сетке · lvl.6 · 09.11 15:30', $text);
 		// Buttons stay in team creation order and are not reordered by the text.
 		self::assertCount(2, $buttons);
@@ -71,11 +71,11 @@ class OrganizerTeamsTimeTest extends IntegrationTestCase {
 		self::assertStringStartsWith('B. 🛡 Вторая', $buttons[1]);
 	}
 
-	public function testFormingTeamShowsItsCreationTime(): void {
+	public function testFormingTeamShowsItsCountWithoutTheWordAndItsCreationTime(): void {
 		$t = $this->openTournament(3);
 		$this->app->teams->createTeam($t->id, $this->player('cap')->id, 'Секта');
 		[$text] = $this->openList($t->id);
-		self::assertStringContainsString('Секта · собирается 1/3 · lvl.3 · 09.11 15:00', $text);
+		self::assertStringContainsString('Секта · 1/3 · lvl.3 · 09.11 15:00', $text);
 	}
 
 	public function testSignupTimeIsKeptWhenASoloPlayerJoinsATeamAndWhenMovedByTheOrganizer(): void {
@@ -129,5 +129,39 @@ class OrganizerTeamsTimeTest extends IntegrationTestCase {
 		$cap = $this->player('cap');
 		$this->app->teams->createTeamAsOrganizer($this->owner->id, $t->id, $cap->id, 'Чужая', [$this->player('mate')->id]);
 		self::assertNull($this->signupOf($t->id, $cap->id));
+	}
+
+	public function testTeamIsSortedAndShownByItsCreationTimeNotItsRegistrationTime(): void {
+		$t = $this->openTournament(2, '3,3', 20);
+		$cap = $this->player('cap');
+		$team = $this->app->teams->createTeam($t->id, $cap->id, 'Поздняя');
+		$this->clock->advance('+10 minutes');
+		$solo = $this->player('solo');
+		$this->app->teams->joinSolo($t->id, $solo->id);
+		$this->clock->advance('+10 minutes');
+		$this->app->teams->addPlayer($cap->id, $team->team->id, $this->player('mate')->id);
+
+		[$text] = $this->openList($t->id);
+		self::assertStringContainsString('Поздняя · в сетке · lvl.6 · 09.11 15:00', $text);
+		self::assertLessThan(strpos($text, '@solo'), strpos($text, 'Поздняя'), $text);
+	}
+
+	public function testSoloPlayersShowTheirLevelIncludingHalfAndUnratedAsDefault(): void {
+		$t = $this->openTournament(3);
+		$half = $this->player('half');
+		$this->rate($half, 3.5);
+		$tank = $this->player('tank');
+		$this->rate($tank, 5);
+		$this->app->teams->joinSolo($t->id, $half->id);
+		$this->clock->advance('+10 minutes');
+		$this->app->teams->joinSolo($t->id, $tank->id);
+		$this->clock->advance('+10 minutes');
+		$this->app->teams->joinSolo($t->id, $this->player('unrated')->id);
+
+		[$text, $buttons] = $this->openList($t->id);
+		self::assertStringContainsString('@half</a> · lvl.3,5 · 09.11 15:00', $text);
+		self::assertStringContainsString('@tank</a> · lvl.5 · 09.11 15:10', $text);
+		self::assertStringContainsString('@unrated</a> · lvl.3 · 09.11 15:20', $text);
+		self::assertSame([], $buttons);
 	}
 }

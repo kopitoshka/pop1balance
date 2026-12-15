@@ -76,7 +76,7 @@ class OrganizerTeamsSoloTest extends IntegrationTestCase {
 		$this->app->teams->joinSolo($t->id, $a->id);
 		$this->app->teams->joinSolo($t->id, $b->id);
 		[$text] = $this->openList($t->id);
-		self::assertMatchesRegularExpression('/>@firstsolo<\/a> · \d\d\.\d\d \d\d:\d\d\n\n🙋 .*@secondsolo<\/a> · запас · /u', $text);
+		self::assertMatchesRegularExpression('/>@firstsolo<\/a> · lvl.3 · \d\d\.\d\d \d\d:\d\d\n\n🙋 .*@secondsolo<\/a> · запас · /u', $text);
 		self::assertStringNotContainsString('@firstsolo · запас', $text);
 	}
 

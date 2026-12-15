@@ -7,6 +7,7 @@ namespace P1Bot\App;
 use DateTimeImmutable;
 use P1Bot\Domain\AccessPolicy;
 use P1Bot\Domain\Exception\DomainError;
+use P1Bot\Domain\Levels;
 use P1Bot\Domain\Lineup;
 use P1Bot\Domain\MoscowTime;
 use P1Bot\Domain\Model\Player;
@@ -91,26 +92,23 @@ class OrganizerTeams {
 			$lines[] = 'Пока нет ни одной команды.';
 		}
 
-		// One chronological list: teams by their registration time, solo players by their sign-up time.
+		// One chronological list: teams by their creation time, solo players by their sign-up time.
 		// Entries without a time go last. Buttons keep the team order by id.
 		$entries = [];
 		foreach ($teams as $team) {
 			$entry = $this->teams->get($team->id);
 			$place = $lineup->placementOf($team->captain_id) ?? 'forming';
-			$status = match ($place) {
-				'main' => 'в сетке',
-				'reserve' => 'запас',
-				default => 'собирается',
-			};
+			$status = $place === 'reserve' ? 'запас' : 'в сетке';
 			$points = $this->teams->pointsOf($entry);
 			$limit = $t->hasLevelLimit() ? $t->max_points : null;
 			$over = $limit !== null && $points > $limit;
 			$letter = $team->letter ?? '?';
 			if ($place === 'forming') {
-				$status = 'собирается ' . $entry->size() . '/' . $t->team_size;
+				// Not full yet: only the count, without the word «собирается».
+				$status = $entry->size() . '/' . $t->team_size;
 			}
-			// A forming team is not registered yet: its creation time is when it was started.
-			$when = $team->registered_at ?? $team->created_at;
+			// The time a team was created, whether or not it is full yet.
+			$when = $team->created_at;
 			$head = sprintf(
 				'%s. %s · %s · %s',
 				$letter,
@@ -140,6 +138,8 @@ class OrganizerTeams {
 				if ($reserve) {
 					$line .= ' · запас';
 				}
+				// The live level used for team points; an unrated player counts as the default level.
+				$line .= ' · lvl.' . Levels::format($this->teams->liveLevel($solo->player_id));
 				$line .= ' · ' . self::timeLabel($solo->created_at);
 				$entries[] = [
 					'time' => $solo->created_at->getTimestamp(),
