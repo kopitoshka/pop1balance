@@ -15,6 +15,13 @@ use Throwable;
 class Database {
 	protected int $depth = 0;
 
+	/**
+		Number of INSERT/UPDATE/DELETE statements run so far, per table (lower case).
+
+		@var array<string, int>
+	*/
+	protected array $writes = [];
+
 	public function __construct(protected PDO $pdo) {
 		$this->pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 		$this->pdo->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
@@ -43,7 +50,29 @@ class Database {
 		self::assertUniqueNamedPlaceholders($sql);
 		$stmt = $this->pdo->prepare($sql);
 		$stmt->execute($params);
+		$this->noteWrite($sql);
 		return $stmt;
+	}
+
+	protected function noteWrite(string $sql): void {
+		if (preg_match('/^\s*(?:INSERT\s+(?:IGNORE\s+)?INTO|REPLACE\s+INTO|UPDATE|DELETE\s+FROM)\s+`?(\w+)/i', $sql, $m) === 1) {
+			$table = strtolower($m[1]);
+			$this->writes[$table] = ($this->writes[$table] ?? 0) + 1;
+		}
+	}
+
+	/**
+		How many writes the given tables got through this connection. Two equal readings mean
+		nothing changed in between, so callers can skip work that depends on those tables.
+
+		@param list<string> $tables
+	*/
+	public function writeCount(array $tables): int {
+		$total = 0;
+		foreach ($tables as $table) {
+			$total += $this->writes[strtolower($table)] ?? 0;
+		}
+		return $total;
 	}
 
 	/**

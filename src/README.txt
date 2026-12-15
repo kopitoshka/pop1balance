@@ -82,6 +82,9 @@ App/ — сценарии над доменом
         Уведомление при роспуске команды
     OrganizerTeams.php
         Организатор: список команд, каждая открывает форму
+    TeamListSync.php
+        Автообновление последнего списка команд у каждого пользователя
+        (team_list_messages); flush() в конце апдейта, Mini App и cron
     PendingTextGuard.php
         Сброс pending по чужой кнопке/команде; «✖️ Отмена»
     TeamForm.php
@@ -189,6 +192,8 @@ Telegram/ — клиент Telegram Bot API
         Вызовы API
     DialogLoggingApi.php
         Обёртка API + лог диалога
+    TeamListTrackingApi.php
+        Правка отслеживаемого списка в другой экран снимает отслеживание
     BotIdentity.php
         id / username бота, owner
     CommandMenu.php

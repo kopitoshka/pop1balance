@@ -6,6 +6,7 @@ namespace P1Bot\Handlers;
 
 use P1Bot\App\GroupChat;
 use P1Bot\App\GroupRedirect;
+use P1Bot\App\TeamListSync;
 use P1Bot\Domain\AccessPolicy;
 use P1Bot\Domain\Model\Player;
 use P1Bot\Repository\ChatRepository;
@@ -50,6 +51,7 @@ class UpdateRouter {
 		protected ?GroupRedirect $redirect = null,
 		protected ?DialogLog $dialogs = null,
 		protected ?GroupChat $group_chat = null,
+		protected ?TeamListSync $list_sync = null,
 	) {
 	}
 
@@ -57,6 +59,8 @@ class UpdateRouter {
 		try {
 			$this->route($update);
 		} finally {
+			// Whatever this update changed: bring the user's tracked «👥 Команды» list up to date.
+			$this->list_sync?->flush();
 			// Replies are written to the dialog log only while the interaction is open.
 			if ($this->dialogs !== null) {
 				$this->dialogs->end();

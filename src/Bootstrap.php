@@ -22,6 +22,7 @@ use P1Bot\App\PlayerResolver;
 use P1Bot\App\UsernameResolver;
 use P1Bot\App\PendingPlayerRunner;
 use P1Bot\App\OrganizerTeams;
+use P1Bot\App\TeamListSync;
 use P1Bot\App\PendingTextGuard;
 use P1Bot\App\PlayerForm;
 use P1Bot\App\SuperAdmin;
@@ -58,6 +59,7 @@ use P1Bot\Repository\PendingActionRepository;
 use P1Bot\Repository\PlayerRepository;
 use P1Bot\Repository\SignupRepository;
 use P1Bot\Repository\SoloPlayerRepository;
+use P1Bot\Repository\TeamListRepository;
 use P1Bot\Repository\TeamRepository;
 use P1Bot\Repository\TournamentAnnouncementRepository;
 use P1Bot\Repository\TournamentRepository;
@@ -74,6 +76,7 @@ use P1Bot\Telegram\BotApi;
 use P1Bot\Telegram\BotIdentity;
 use P1Bot\Telegram\ChatAdminSync;
 use P1Bot\Telegram\DialogLoggingApi;
+use P1Bot\Telegram\TeamListTrackingApi;
 use P1Bot\Telegram\TelegramApi;
 
 /**
@@ -110,6 +113,8 @@ class Bootstrap {
 	public PlayerResolver $player_resolver;
 	public TeamCards $team_cards;
 	public OrganizerTeams $organizer_teams;
+	public TeamListRepository $team_lists;
+	public TeamListSync $team_list_sync;
 	public PendingTextGuard $pending_guard;
 	public TournamentResolver $tournament_resolver;
 	public Dispatcher $dispatcher;
@@ -203,7 +208,11 @@ class Bootstrap {
 		);
 		$this->dialogs = new DialogLog($this->dialogDir(), $clock);
 		// Every reply during a user interaction also goes to that user's dialog log.
-		$this->telegram = new DialogLoggingApi(new BotApi($this->http, $token, 15, $this->logger), $this->dialogs);
+		$dialog_api = new DialogLoggingApi(new BotApi($this->http, $token, 15, $this->logger), $this->dialogs);
+		// Editing the tracked «👥 Команды» list into another screen stops its auto-update (TeamListSync
+		// itself edits through $dialog_api, past this decorator).
+		$this->team_lists = new TeamListRepository($db);
+		$this->telegram = new TeamListTrackingApi($dialog_api, $this->team_lists);
 		$this->admin_sync = new ChatAdminSync(
 			$this->telegram,
 			$this->chats,
@@ -339,6 +348,20 @@ class Bootstrap {
 			$this->team_repo,
 			$this->access,
 			$this->players,
+			null,
+			$this->team_lists,
+			$clock,
+		);
+		$this->team_list_sync = new TeamListSync(
+			$dialog_api,
+			$this->team_lists,
+			$this->tournaments,
+			$this->players,
+			$this->access,
+			$this->organizer_teams,
+			$db,
+			$clock,
+			$this->logger,
 		);
 		$this->pending_guard = new PendingTextGuard($pending_actions, $clock, $this->telegram);
 		$this->webapp_contexts = new WebAppContextRepository($db);
@@ -586,6 +609,7 @@ class Bootstrap {
 			$this->group_redirect,
 			$this->dialogs,
 			$this->group_chat,
+			$this->team_list_sync,
 		);
 	}
 
@@ -606,6 +630,7 @@ class Bootstrap {
 			(bool) ($cron['remind_all_groups'] ?? true),
 			$this->bot->username,
 			$this->images,
+			$this->team_list_sync,
 		);
 	}
 

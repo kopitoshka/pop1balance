@@ -17,7 +17,9 @@ use P1Bot\Domain\TeamService;
 use P1Bot\Domain\TournamentService;
 use P1Bot\Domain\TournamentStatus;
 use P1Bot\Repository\PlayerRepository;
+use P1Bot\Repository\TeamListRepository;
 use P1Bot\Repository\TeamRepository;
+use P1Bot\Support\Clock;
 use P1Bot\Telegram\TelegramApi;
 use P1Bot\View\AnnouncementView;
 use P1Bot\View\Html;
@@ -37,6 +39,8 @@ class OrganizerTeams {
 		protected AccessPolicy $access,
 		protected PlayerRepository $players,
 		protected ?TeamForm $form = null,
+		protected ?TeamListRepository $lists = null,
+		protected ?Clock $clock = null,
 	) {
 	}
 
@@ -79,14 +83,36 @@ class OrganizerTeams {
 			&& $this->access->canManageTournament($t, $actor->id);
 	}
 
+	/**
+		Sends the list and makes that message the user's tracked list, the only one kept up to date.
+	*/
 	public function sendList(int $chat_id, Tournament $t, Player $actor, ?int $reply_to = null): void {
 		if (!$this->canManage($t, $actor)) {
 			throw new DomainError('Команды турнира правит только организатор или главный админ.');
 		}
+		$view = $this->view($t);
+		$message_id = $this->api->sendMessage(
+			$chat_id,
+			$view['text'],
+			$reply_to,
+			['reply_markup' => ['inline_keyboard' => $this->keyboard($view, $actor, $chat_id, $t->id)]],
+		);
+		if ($this->lists !== null && $this->clock !== null && $message_id > 0) {
+			$this->lists->replace($actor->id, $t->id, $chat_id, $message_id, $this->signature($view, $actor), $this->clock->now());
+		}
+	}
+
+	/**
+		What the list shows, without anything tied to one viewer: its text and the team buttons.
+		A closing note (the tournament no longer takes changes) goes to the end of the text.
+
+		@return array{text: string, teams: list<array{team_id: int, text: string}>}
+	*/
+	public function view(Tournament $t, ?string $note = null): array {
 		$lineup = $this->tournaments->lineup($t->id);
 		$teams = $this->team_repo->listByTournament($t->id);
 		$lines = ['👥 <b>Команды</b> · ' . Html::e($t->title) . ' · №' . $t->id];
-		$rows = [];
+		$buttons = [];
 		if ($teams === []) {
 			$lines[] = '';
 			$lines[] = 'Пока нет ни одной команды.';
@@ -128,9 +154,7 @@ class OrganizerTeams {
 			if ($over) {
 				$btn .= ' ⚠️';
 			}
-			$text = mb_substr($btn, 0, 64);
-			$button = $this->form?->button($actor, $chat_id, $t->id, $team->id, null, $text);
-			$rows[] = [$button ?? ['text' => $text, 'callback_data' => 'tcard:' . $team->id]];
+			$buttons[] = ['team_id' => $team->id, 'text' => mb_substr($btn, 0, 64)];
 		}
 		foreach ([[$lineup->main_solo, false], [$lineup->reserve_solo, true]] as [$solos, $reserve]) {
 			foreach ($solos as $solo) {
@@ -163,15 +187,41 @@ class OrganizerTeams {
 			}
 		}
 
-		$add = $this->form?->button($actor, $chat_id, $t->id, null, null, '➕ Добавить команду');
+		if ($note !== null) {
+			$lines[] = '';
+			$lines[] = Html::e($note);
+		}
+		return ['text' => implode("\n", $lines), 'teams' => $buttons];
+	}
+
+	/**
+		The keyboard of a list for one viewer: a button per team (Mini App form, or the team card
+		when the form is not available) and «➕ Добавить команду» when the form is.
+
+		@param array{text: string, teams: list<array{team_id: int, text: string}>} $view
+		@return list<list<array<string, mixed>>>
+	*/
+	public function keyboard(array $view, Player $actor, int $chat_id, int $tournament_id): array {
+		$rows = [];
+		foreach ($view['teams'] as $team) {
+			$button = $this->form?->button($actor, $chat_id, $tournament_id, $team['team_id'], null, $team['text']);
+			$rows[] = [$button ?? ['text' => $team['text'], 'callback_data' => 'tcard:' . $team['team_id']]];
+		}
+		$add = $this->form?->button($actor, $chat_id, $tournament_id, null, null, '➕ Добавить команду');
 		if ($add !== null) {
 			$rows[] = [$add];
 		}
-		$this->api->sendMessage(
-			$chat_id,
-			implode("\n", $lines),
-			$reply_to,
-			['reply_markup' => ['inline_keyboard' => $rows]],
-		);
+		return $rows;
+	}
+
+	/**
+		Fingerprint of what the viewer sees: the text, the buttons and whether the add button is there.
+		Mini App links carry a fresh token every time, so the links themselves are left out.
+
+		@param array{text: string, teams: list<array{team_id: int, text: string}>} $view
+	*/
+	public function signature(array $view, Player $actor): string {
+		$with_form = $this->form !== null && $this->form->isAvailable() && $actor->tg_user_id !== null;
+		return sha1($view['text'] . "\n" . json_encode($view['teams'], JSON_UNESCAPED_UNICODE) . "\n" . ($with_form ? 'form' : 'cards'));
 	}
 }

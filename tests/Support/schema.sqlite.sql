@@ -121,6 +121,17 @@ CREATE TABLE tournament_signups (
 	PRIMARY KEY (tournament_id, player_id)
 );
 
+CREATE TABLE team_list_messages (
+	player_id       INTEGER NOT NULL PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE,
+	tournament_id   INTEGER NOT NULL REFERENCES tournaments(id) ON DELETE CASCADE,
+	chat_id         INTEGER NOT NULL,
+	message_id      INTEGER NOT NULL,
+	signature       TEXT NOT NULL,
+	updated_at      TEXT NOT NULL
+);
+CREATE INDEX idx_team_list_message ON team_list_messages(chat_id, message_id);
+CREATE INDEX idx_team_list_tournament ON team_list_messages(tournament_id);
+
 CREATE TABLE conversations (
 	id              INTEGER PRIMARY KEY AUTOINCREMENT,
 	chat_id         INTEGER NOT NULL REFERENCES chats(id) ON DELETE CASCADE,

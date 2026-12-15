@@ -50,6 +50,7 @@ class CronRunner {
 		protected bool $remind_all_groups = false,
 		protected string $bot_username = '',
 		protected ?TournamentImages $images = null,
+		protected ?TeamListSync $list_sync = null,
 	) {
 	}
 
@@ -85,6 +86,9 @@ class CronRunner {
 
 		// Pictures of forms that were never saved (and files nobody uses) go away after a day.
 		$images_swept = $this->images?->sweep($this->clock->now()->getTimestamp()) ?? 0;
+
+		// Tournaments that started or finished: the tracked organizer lists show their final state.
+		$this->list_sync?->flush();
 
 		return [
 			'images_swept' => $images_swept,

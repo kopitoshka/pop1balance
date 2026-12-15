@@ -142,6 +142,11 @@ try {
 		webapp_fail(400, 'Неизвестная команда.');
 	}
 	echo json_encode($result, JSON_UNESCAPED_UNICODE);
+	// Answer first, then bring the tracked «👥 Команды» lists up to date with what the form changed.
+	if (function_exists('fastcgi_finish_request')) {
+		fastcgi_finish_request();
+	}
+	$app->team_list_sync->flush();
 } catch (WebAppFormError $e) {
 	$logger->info('webapp form: ' . $e->reason . ' ' . $e->field . ' ' . $e->getMessage());
 	http_response_code(400);
