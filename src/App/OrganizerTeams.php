@@ -560,7 +560,7 @@ class OrganizerTeams {
 		$rows = [];
 		if ($linked) {
 			$rows[] = [[
-				'text' => $notify ? '☑️ Оповестить игрока' : '⬜ Оповестить игрока',
+				'text' => $notify ? '☑️ Сообщить игроку об удалении' : '⬜ Сообщить игроку об удалении',
 				'callback_data' => 'osolodel:' . $t->id . ':' . $player_id . ':' . ($notify ? '0' : '1'),
 			]];
 		}

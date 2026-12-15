@@ -26,14 +26,14 @@
 					<input type="checkbox" id="reserve">
 					<span>Запасной</span>
 				</label>
-				<label id="notify-row" class="solo-check" hidden>
-					<input type="checkbox" id="notify">
-					<span>Оповестить игрока</span>
-				</label>
 				<button type="button" id="remove" class="danger">❌ Удалить из турнира</button>
 			</section>
 			<section id="confirm" hidden>
 				<p id="confirm-text" class="solo-confirm"></p>
+				<label id="notify-row" class="solo-check" hidden>
+					<input type="checkbox" id="notify">
+					<span>Сообщить игроку об удалении</span>
+				</label>
 				<div class="solo-buttons">
 					<button type="button" id="yes" class="solo-btn danger-bg">Да, удалить</button>
 					<button type="button" id="cancel" class="solo-btn">Отмена</button>
@@ -41,6 +41,6 @@
 			</section>
 		</div>
 	</main>
-	<script src="solo.js?v=2"></script>
+	<script src="solo.js?v=3"></script>
 </body>
 </html>

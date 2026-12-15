@@ -155,7 +155,7 @@ class OrganizerSoloCardTest extends IntegrationTestCase {
 		$this->pressAs($this->owner, 'osolodel:' . $t->id . ':' . $main_solo->id, $list_id);
 		$confirm = $this->lastMessage();
 		self::assertSame('Удалить @mainsolo из турнира «Субботний кубок»?', $confirm['text']);
-		self::assertSame(['⬜ Оповестить игрока', 'Да, удалить | Отмена'], $this->textsOf($confirm), 'notify is off by default');
+		self::assertSame(['⬜ Сообщить игроку об удалении', 'Да, удалить | Отмена'], $this->textsOf($confirm), 'notify is off by default');
 		self::assertSame('osolodel:' . $t->id . ':' . $main_solo->id . ':1', $this->keyboardOf($confirm)[0][0]['callback_data']);
 		self::assertSame('osoloyes:' . $t->id . ':' . $main_solo->id . ':0', $this->keyboardOf($confirm)[1][0]['callback_data']);
 		self::assertSame('osolo:' . $t->id . ':' . $main_solo->id, $this->keyboardOf($confirm)[1][1]['callback_data']);
@@ -216,13 +216,13 @@ class OrganizerSoloCardTest extends IntegrationTestCase {
 		$this->http->reset();
 		$this->pressAs($this->owner, 'osolodel:' . $t->id . ':' . $solo->id . ':1', $list_id);
 		$confirm = $this->lastMessage();
-		self::assertSame(['☑️ Оповестить игрока', 'Да, удалить | Отмена'], $this->textsOf($confirm));
+		self::assertSame(['☑️ Сообщить игроку об удалении', 'Да, удалить | Отмена'], $this->textsOf($confirm));
 		self::assertSame('osolodel:' . $t->id . ':' . $solo->id . ':0', $this->keyboardOf($confirm)[0][0]['callback_data'], 'toggle switches back off');
 		self::assertSame('osoloyes:' . $t->id . ':' . $solo->id . ':1', $this->keyboardOf($confirm)[1][0]['callback_data']);
 
 		// Toggle back off and on again.
 		$this->pressAs($this->owner, 'osolodel:' . $t->id . ':' . $solo->id . ':0', $list_id);
-		self::assertSame('⬜ Оповестить игрока', $this->textsOf($this->lastMessage())[0]);
+		self::assertSame('⬜ Сообщить игроку об удалении', $this->textsOf($this->lastMessage())[0]);
 		$this->pressAs($this->owner, 'osolodel:' . $t->id . ':' . $solo->id . ':1', $list_id);
 
 		$this->http->reset();

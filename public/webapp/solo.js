@@ -93,7 +93,6 @@
 		el.status.textContent = 'Статус: ' + p.status;
 		el.reserve.checked = !!p.reserve_manual;
 		el.tournament.textContent = '🏆 ' + data.tournament.title + ' · №' + data.tournament.id;
-		el.notify.checked = false;
 		el.notify_row.hidden = !p.linked;
 		el.loading.hidden = true;
 		el.card.hidden = false;
@@ -103,6 +102,8 @@
 		el.actions.hidden = show;
 		el.confirm.hidden = !show;
 		if (show) {
+			// Unchecked each time the confirm step opens.
+			el.notify.checked = false;
 			el.confirm_text.textContent = 'Удалить ' + boot.player.name + ' из турнира «' + boot.tournament.title + '»?';
 		}
 	}

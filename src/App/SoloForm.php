@@ -35,8 +35,9 @@ use P1Bot\View\WebAppUrl;
 
 	Shows the player (nick, level, sign-up time, main or запас, tournament) with a checkbox
 	«Запасной» (saved at once: the organizer marks the player as запас whatever the limit),
-	a checkbox «Оповестить игрока» (off by default, not shown for a player without a linked
-	Telegram account) and «❌ Удалить из турнира» with a confirm step. Removal uses the same service, permission and
+	and «❌ Удалить из турнира»; the confirm step has
+	a checkbox «Сообщить игроку об удалении» (unchecked each time it opens, not shown for a player without a linked
+	Telegram account). Removal uses the same service, permission and
 	lineup rules as the inline osoloyes flow; the player gets a DM only when the checkbox is on
 	and they are linked.
 
