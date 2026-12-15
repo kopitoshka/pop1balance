@@ -6,6 +6,7 @@ namespace P1Bot\App;
 
 use P1Bot\Domain\AccessPolicy;
 use P1Bot\Domain\Exception\DomainError;
+use P1Bot\Domain\Lineup;
 use P1Bot\Domain\Model\Player;
 use P1Bot\Domain\Model\TeamEntry;
 use P1Bot\Domain\Model\Tournament;
@@ -53,6 +54,32 @@ class OrganizerTeams {
 			}
 		}
 		return implode(', ', array_merge($captain, $others));
+	}
+
+	/**
+		Solo players (signed up without a team), after the teams: main ones first, then the ones
+		in запас, each marked «· запас» like the status of a reserve team. Empty when there are none.
+
+		@return list<string>
+	*/
+	protected function soloLines(Lineup $lineup, Tournament $t): array {
+		if ($lineup->main_solo === [] && $lineup->reserve_solo === []) {
+			return [];
+		}
+		$title = $t->team_size === 1 ? '🙋 <b>Соло:</b>' : '🙋 <b>Ищут команду:</b>';
+		$lines = ['', $title];
+		foreach ($lineup->main_solo as $solo) {
+			$lines[] = $this->soloLabel($solo->player_id);
+		}
+		foreach ($lineup->reserve_solo as $solo) {
+			$lines[] = $this->soloLabel($solo->player_id) . ' · запас';
+		}
+		return $lines;
+	}
+
+	protected function soloLabel(int $player_id): string {
+		$player = $this->players->find($player_id);
+		return $player !== null ? $player->lineupLabel() : ('#' . $player_id);
 	}
 
 	public function canManage(Tournament $t, Player $actor): bool {
@@ -103,6 +130,7 @@ class OrganizerTeams {
 			$button = $this->form?->button($actor, $chat_id, $t->id, $team->id, null, $text);
 			$rows[] = [$button ?? ['text' => $text, 'callback_data' => 'tcard:' . $team->id]];
 		}
+		$lines = array_merge($lines, $this->soloLines($lineup, $t));
 		$add = $this->form?->button($actor, $chat_id, $t->id, null, null, '➕ Добавить команду');
 		if ($add !== null) {
 			$rows[] = [$add];

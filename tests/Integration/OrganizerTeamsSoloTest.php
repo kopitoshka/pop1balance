@@ -1,0 +1,110 @@
+<?php
+
+declare(strict_types=1);
+
+namespace P1Bot\Tests\Integration;
+
+use P1Bot\Tests\Support\IntegrationTestCase;
+
+/**
+	The organizer list «👥 Команды» in private also shows players signed up solo, without changing its buttons.
+*/
+class OrganizerTeamsSoloTest extends IntegrationTestCase {
+
+	/**
+		@return array{0: string, 1: list<string>} last message text and its button texts
+	*/
+	protected function openList(int $tournament_id): array {
+		$this->http->reset();
+		$this->dispatch($this->press($this->owner, 'oteams:' . $tournament_id));
+		$sent = $this->http->sent('sendMessage');
+		$last = end($sent);
+		$buttons = [];
+		foreach ($last['reply_markup']['inline_keyboard'] ?? [] as $row) {
+			foreach ($row as $button) {
+				$buttons[] = $button['text'];
+			}
+		}
+		return [(string) $last['text'], $buttons];
+	}
+
+	public function testSoloPlayersAreListedAfterTheTeams(): void {
+		$t = $this->openTournament(3);
+		$cap = $this->player('cap');
+		$mate = $this->player('mate');
+		$entry = $this->app->teams->createTeam($t->id, $cap->id, 'Секта', [$mate->id]);
+		[$text_before, $buttons_before] = $this->openList($t->id);
+		self::assertStringNotContainsString('Ищут команду', $text_before);
+
+		$solo = $this->player('soloone');
+		$solo2 = $this->player('solotwo');
+		$this->app->teams->joinSolo($t->id, $solo->id);
+		$this->app->teams->joinSolo($t->id, $solo2->id);
+
+		[$text, $buttons] = $this->openList($t->id);
+		self::assertStringContainsString("\n\n🙋 <b>Ищут команду:</b>\n", $text);
+		self::assertStringContainsString('@soloone', $text);
+		self::assertStringContainsString('@solotwo', $text);
+		self::assertStringNotContainsString('запас', $text);
+		self::assertGreaterThan(strpos($text, 'Секта'), strpos($text, 'Ищут команду'), 'solo block comes after the teams');
+		self::assertSame($buttons_before, $buttons, 'the action buttons do not change');
+		self::assertStringStartsWith('A. 🛡 Секта', $buttons[0]);
+		self::assertCount(1, $buttons, 'without the Mini App the list has only the team button');
+		unset($entry);
+	}
+
+	public function testSoloPlayersInReserveAreMarkedAsReserve(): void {
+		$t = $this->openTournament(2, '3,3', 2);
+		[$cap, $mate] = [$this->player('cap'), $this->player('mate')];
+		$this->app->teams->createTeam($t->id, $cap->id, 'Пара', [$mate->id]);
+		$main_solo = $this->player('mainsolo');
+		$reserve_solo = $this->player('reservesolo');
+		// The team takes both places, so both solo players are in reserve: check a partly free case first.
+		$this->app->teams->joinSolo($t->id, $reserve_solo->id);
+		[$text] = $this->openList($t->id);
+		self::assertStringContainsString('>@reservesolo</a> · запас', $text);
+		self::assertStringNotContainsString('@mainsolo', $text);
+		unset($main_solo);
+	}
+
+	public function testMainAndReserveSoloAreSeparatedByTheReserveMark(): void {
+		$t = $this->openTournament(3, '3,3,3', 4);
+		$cap = $this->player('cap');
+		$this->app->teams->createTeam($t->id, $cap->id, 'Тройка', [$this->player('mate')->id, $this->player('third')->id]);
+		$a = $this->player('firstsolo');
+		$b = $this->player('secondsolo');
+		$this->app->teams->joinSolo($t->id, $a->id);
+		$this->app->teams->joinSolo($t->id, $b->id);
+		[$text] = $this->openList($t->id);
+		self::assertStringContainsString("🙋 <b>Ищут команду:</b>\n", $text);
+		self::assertMatchesRegularExpression('/>@firstsolo<\/a>\n.*@secondsolo<\/a> · запас/u', $text);
+		self::assertStringNotContainsString('@firstsolo · запас', $text);
+	}
+
+	public function testSoloOnlyTournamentStillListsTheSoloPlayers(): void {
+		$t = $this->openTournament(3);
+		$this->app->teams->joinSolo($t->id, $this->player('loner')->id);
+		[$text, $buttons] = $this->openList($t->id);
+		self::assertStringContainsString('Пока нет ни одной команды.', $text);
+		self::assertStringContainsString("🙋 <b>Ищут команду:</b>\n", $text);
+		self::assertStringContainsString('@loner', $text);
+		self::assertSame([], $buttons, 'no team buttons, and no button was added for solo players');
+	}
+
+	public function testOnePlayerFormatUsesTheSoloTitle(): void {
+		$t = $this->openTournament(1, '3');
+		$this->app->teams->joinSolo($t->id, $this->player('loner')->id);
+		[$text] = $this->openList($t->id);
+		self::assertStringContainsString('🙋 <b>Соло:</b>', $text);
+		self::assertStringNotContainsString('Ищут команду', $text);
+	}
+
+	public function testReserveTeamKeepsItsStatusAndButtons(): void {
+		$t = $this->openTournament(2, '3,3', 2);
+		$this->app->teams->createTeam($t->id, $this->player('cap')->id, 'Первая', [$this->player('mate')->id]);
+		$this->app->teams->createTeam($t->id, $this->player('cap2')->id, 'Вторая', [$this->player('mate2')->id]);
+		[$text] = $this->openList($t->id);
+		self::assertStringContainsString('Вторая · запас', $text);
+		self::assertStringNotContainsString('Ищут команду', $text);
+	}
+}
