@@ -24,6 +24,8 @@
 		status: $('status'),
 		tournament: $('tournament'),
 		actions: $('actions'),
+		reserve_row: $('reserve-row'),
+		reserve: $('reserve'),
 		notify_row: $('notify-row'),
 		notify: $('notify'),
 		remove: $('remove'),
@@ -41,6 +43,7 @@
 	function lockCard(message) {
 		closed = true;
 		el.notify.disabled = true;
+		el.reserve.disabled = true;
 		el.remove.disabled = true;
 		el.yes.disabled = true;
 		el.cancel.disabled = true;
@@ -88,6 +91,7 @@
 		el.signed.hidden = !p.signed_up;
 		el.signed.textContent = p.signed_up ? 'Записался: ' + p.signed_up : '';
 		el.status.textContent = 'Статус: ' + p.status;
+		el.reserve.checked = !!p.reserve_manual;
 		el.tournament.textContent = '🏆 ' + data.tournament.title + ' · №' + data.tournament.id;
 		el.notify.checked = false;
 		el.notify_row.hidden = !p.linked;
@@ -103,6 +107,33 @@
 		}
 	}
 
+	// «Запасной» is saved at once; on an error the checkbox goes back to what the server has.
+	el.reserve.addEventListener('change', function () {
+		if (busy || closed) {
+			el.reserve.checked = !el.reserve.checked;
+			return;
+		}
+		var wanted = el.reserve.checked;
+		busy = true;
+		setError('');
+		el.reserve.disabled = true;
+		api('solo_reserve', { reserve: wanted }).then(function (data) {
+			busy = false;
+			el.reserve.disabled = closed;
+			el.reserve.checked = !!data.reserve_manual;
+			el.status.textContent = 'Статус: ' + data.status;
+		}, function (err) {
+			busy = false;
+			el.reserve.disabled = false;
+			el.reserve.checked = !wanted;
+			var reason = err.data && err.data.reason;
+			if (reason === 'expired' || reason === 'forbidden') {
+				lockCard(err.message);
+				return;
+			}
+			setError(err.message);
+		});
+	});
 	el.remove.addEventListener('click', function () {
 		if (!closed) {
 			setError('');

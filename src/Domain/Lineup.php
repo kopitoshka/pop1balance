@@ -10,8 +10,15 @@ use P1Bot\Domain\Model\TeamEntry;
 /**
 	Computed main/reserve split of a tournament. Nothing here is stored in the DB.
 
-	Rules: registered teams go first in registered_at order, each fits wholly into the remaining
-	places or goes to reserve wholly; then solo players in created_at order fill what is left.
+	The only place that decides who is in the main lineup and who is in запас (reserve):
+	 1. Solo players the organizer marked «Запасной» are always запас and take no place.
+	 2. Registered (full) teams in registered_at order take places. A team whose turn comes while
+	    at least one place is left is a participant as a whole, even when it does not fit entirely
+	    (the main lineup may then be above the limit). When the places have run out, the teams that
+	    are left are запас.
+	 3. The other solo players in created_at order fill the places that are left; the rest is запас.
+	 4. Teams that are still forming take no places and are not запас.
+	Teams have priority over solo players.
 */
 class Lineup {
 
@@ -21,6 +28,7 @@ class Lineup {
 		@param list<SoloPlayer> $main_solo
 		@param list<SoloPlayer> $reserve_solo
 		@param list<TeamEntry>  $forming_teams teams still assembling, not in the queue
+		@param list<int>        $manual_reserve ids of solo players marked «Запасной» by the organizer
 	*/
 	protected function __construct(
 		public int $max_players,
@@ -29,6 +37,7 @@ class Lineup {
 		public array $main_solo,
 		public array $reserve_solo,
 		public array $forming_teams,
+		public array $manual_reserve = [],
 	) {
 	}
 
@@ -44,10 +53,11 @@ class Lineup {
 		array $forming_teams = [],
 	): self {
 		$free = $max_players;
-		$main_teams = $reserve_teams = $main_solo = $reserve_solo = [];
+		$main_teams = $reserve_teams = $main_solo = $reserve_solo = $manual_reserve = [];
 
 		foreach ($registered_teams as $entry) {
-			if ($entry->size() <= $free) {
+			// Some place is left: the team plays as a whole, even if it takes more than is left.
+			if ($free > 0) {
 				$main_teams[] = $entry;
 				$free -= $entry->size();
 			} else {
@@ -55,7 +65,10 @@ class Lineup {
 			}
 		}
 		foreach ($solo_players as $solo) {
-			if ($free > 0) {
+			if ($solo->reserve) {
+				$reserve_solo[] = $solo;
+				$manual_reserve[] = $solo->player_id;
+			} elseif ($free > 0) {
 				$main_solo[] = $solo;
 				$free--;
 			} else {
@@ -63,7 +76,7 @@ class Lineup {
 			}
 		}
 
-		return new self($max_players, $main_teams, $reserve_teams, $main_solo, $reserve_solo, $forming_teams);
+		return new self($max_players, $main_teams, $reserve_teams, $main_solo, $reserve_solo, $forming_teams, $manual_reserve);
 	}
 
 	/**
@@ -80,8 +93,18 @@ class Lineup {
 		return self::teamPlayers($this->reserve_teams) + count($this->reserve_solo);
 	}
 
+	/**
+		Places left; never below zero, although a team that started on the last place may take more.
+	*/
 	public function freePlaces(): int {
-		return $this->max_players - $this->occupied();
+		return max(0, $this->max_players - $this->occupied());
+	}
+
+	/**
+		Whether the organizer marked this solo player «Запасной».
+	*/
+	public function isManualReserve(int $player_id): bool {
+		return in_array($player_id, $this->manual_reserve, true);
 	}
 
 	/**

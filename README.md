@@ -484,6 +484,13 @@ Inline buttons also use that id, so old buttons stay correct.
 `/tournaments`, `/tournaments N`, announcements and the AI list share one renderer (`View\AnnouncementView`):
 🏆 title · №N, 🗓 date ⏰ time МСК, 👤 organizer, ⚖️ level, 👥 team size, status, 🎟 occupied/reserve, then
 🛡 teams (👑 captain), 🙋 solo players, ⏳ reserve, 🧩 forming teams. Player levels are never shown.
+
+Who is in the main lineup and who is in запас is decided in one place, `Lineup::compute()`:
+solo players the organizer marked «Запасной» (checkbox in the solo popup of «👥 Команды»,
+`solo_players.is_reserve`, migration 029) are always запас and take no place; full teams in
+registration order take places — a team whose turn comes while at least one place is left plays as
+a whole, even if the main lineup then goes above the limit, and the teams after that are запас;
+the other solo players fill the places that are left in sign-up order; forming teams take no place.
 Messages stay under Telegram's 4096 characters: the list is split into several messages, a too long
 tournament block is cut with «…и ещё N строк. Полный состав: /tournaments N», `/tournaments N` sends the full lineup in parts.
 When the AI calls `list_tournaments`, the bot sends this block itself and the model only adds a short phrase.

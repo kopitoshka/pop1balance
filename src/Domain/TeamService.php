@@ -504,6 +504,19 @@ class TeamService {
 		}
 	}
 
+	/**
+		The organizer marks a solo player «Запасной» (always запас, takes no place) or clears the mark.
+		Same permission and lineup rules as removeSoloByOrganizer().
+	*/
+	public function setSoloReserveByOrganizer(int $actor_id, int $tournament_id, int $player_id, bool $reserve): void {
+		$tournament = $this->tournaments->find($tournament_id) ?? throw new NotFound('Такого турнира нет.');
+		$this->access->assertCanManageTournament($tournament, $actor_id);
+		$this->changeableTournament($tournament_id, $actor_id);
+		if (!$this->solos->setReserve($tournament_id, $player_id, $reserve)) {
+			throw new NotFound('Этот игрок уже не записан соло на турнир.');
+		}
+	}
+
 	public function leaveSolo(int $tournament_id, int $player_id): void {
 		$this->changeableTournament($tournament_id, $player_id);
 		if (!$this->solos->remove($tournament_id, $player_id)) {

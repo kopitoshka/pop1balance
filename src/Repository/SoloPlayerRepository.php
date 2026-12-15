@@ -29,6 +29,22 @@ class SoloPlayerRepository {
 		);
 	}
 
+	/**
+		Sets or clears the manual «Запасной» mark of a solo player.
+
+		@return bool false when the player is not solo in this tournament
+	*/
+	public function setReserve(int $tournament_id, int $player_id, bool $reserve): bool {
+		if ($this->find($tournament_id, $player_id) === null) {
+			return false;
+		}
+		$this->db->run(
+			'UPDATE solo_players SET is_reserve = :r WHERE tournament_id = :t AND player_id = :p',
+			['r' => $reserve ? 1 : 0, 't' => $tournament_id, 'p' => $player_id],
+		);
+		return true;
+	}
+
 	public function remove(int $tournament_id, int $player_id): bool {
 		return $this->db->run(
 			'DELETE FROM solo_players WHERE tournament_id = :t AND player_id = :p',

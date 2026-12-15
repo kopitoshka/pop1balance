@@ -110,7 +110,7 @@ class OrganizerSoloCardTest extends IntegrationTestCase {
 			"🙋 <a href=\"https://t.me/vr_johny\">@vr_johny</a> · lvl.3,5 · Тяжёлый БТР\n\nЗаписался: 09.11 15:00 МСК\nСтатус: в основе\n\n🏆 Субботний кубок · №" . $t->id,
 			$card['text'],
 		);
-		self::assertSame(['❌ Удалить из турнира', '◀️ К списку'], array_map(static fn (array $r): string => $r[0]['text'], $this->keyboardOf($card)));
+		self::assertSame(['⬜ Запасной', '❌ Удалить из турнира', '◀️ К списку'], array_map(static fn (array $r): string => $r[0]['text'], $this->keyboardOf($card)));
 		self::assertSame('solo', $this->tracked()['screen'], 'still tracked, but showing the card');
 	}
 

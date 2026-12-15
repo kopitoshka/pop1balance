@@ -34,8 +34,9 @@ use P1Bot\View\WebAppUrl;
 	«👥 Команды», the same way a team button opens the team form.
 
 	Shows the player (nick, level, sign-up time, main or запас, tournament) with a checkbox
-	«Оповестить игрока» (off by default, not shown for a player without a linked Telegram account)
-	and «❌ Удалить из турнира» with a confirm step. Removal uses the same service, permission and
+	«Запасной» (saved at once: the organizer marks the player as запас whatever the limit),
+	a checkbox «Оповестить игрока» (off by default, not shown for a player without a linked
+	Telegram account) and «❌ Удалить из турнира» with a confirm step. Removal uses the same service, permission and
 	lineup rules as the inline osoloyes flow; the player gets a DM only when the checkbox is on
 	and they are linked.
 
@@ -112,7 +113,6 @@ class SoloForm {
 		$username = $player !== null && $player->username !== null && $player->username !== ''
 			? '@' . $player->username
 			: null;
-		$reserve = $this->tournaments->lineup($t->id)->placementOf($player_id) === 'reserve';
 		return [
 			'ok' => true,
 			'action' => self::ACTION,
@@ -125,13 +125,55 @@ class SoloForm {
 				'signed_up' => $solo->created_at !== null
 					? DateTimeImmutable::createFromInterface($solo->created_at)->setTimezone(MoscowTime::zone())->format('d.m H:i') . ' МСК'
 					: null,
-				'status' => $reserve ? 'запас' : 'в основе',
 				'linked' => $player !== null && $player->tg_user_id !== null,
-			],
+			] + $this->placement($t, $player_id),
 			'tournament' => [
 				'id' => $t->id,
 				'title' => $t->title,
 			],
+		];
+	}
+
+	/**
+		«Запасной» checkbox: saved at once. Same permission and lineup rules as the removal. Returns
+		the new status line, because the mark can move other players between the main lineup and запас.
+
+		@return array<string, mixed>
+	*/
+	public function setReserve(string $init_data, string $token, bool $reserve): array {
+		[$actor, , $t, $player_id] = $this->authorize($init_data, $token);
+		try {
+			$this->teams->setSoloReserveByOrganizer($actor->id, $t->id, $player_id, $reserve);
+		} catch (NotFound $e) {
+			throw new WebAppFormError(self::STALE_TEXT, '', WebAppFormError::EXPIRED);
+		} catch (PermissionDenied $e) {
+			throw new WebAppFormError($e->getMessage(), '', WebAppFormError::FORBIDDEN);
+		} catch (DomainError $e) {
+			throw new WebAppFormError($e->getMessage());
+		}
+		$this->logger?->info(sprintf(
+			'organizer %d %s solo player %d reserve mark in tournament %d (Mini App)',
+			$actor->id,
+			$reserve ? 'set' : 'cleared',
+			$player_id,
+			$t->id,
+		));
+		$this->announcer->refresh($t->id);
+		return ['ok' => true] + $this->placement($t, $player_id);
+	}
+
+	/**
+		Where the player is now: «в основе», «запас» or «запас (отмечен вручную)».
+
+		@return array{status: string, reserve_manual: bool}
+	*/
+	protected function placement(Tournament $t, int $player_id): array {
+		$lineup = $this->tournaments->lineup($t->id);
+		$manual = $lineup->isManualReserve($player_id);
+		$reserve = $lineup->placementOf($player_id) === 'reserve';
+		return [
+			'status' => $manual ? 'запас (отмечен вручную)' : ($reserve ? 'запас' : 'в основе'),
+			'reserve_manual' => $manual,
 		];
 	}
 

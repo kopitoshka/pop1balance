@@ -453,15 +453,50 @@ class OrganizerTeams {
 			$lines[] = 'Записался: ' . DateTimeImmutable::createFromInterface($solo->created_at)
 				->setTimezone(MoscowTime::zone())->format('d.m H:i') . ' МСК';
 		}
-		$reserve = $this->tournaments->lineup($t->id)->placementOf($player_id) === 'reserve';
-		$lines[] = 'Статус: ' . ($reserve ? 'запас' : 'в основе');
+		$lineup = $this->tournaments->lineup($t->id);
+		$manual = $lineup->isManualReserve($player_id);
+		$reserve = $lineup->placementOf($player_id) === 'reserve';
+		$lines[] = 'Статус: ' . ($manual ? 'запас (отмечен вручную)' : ($reserve ? 'запас' : 'в основе'));
 		$lines[] = '';
 		$lines[] = '🏆 ' . Html::e($t->title) . ' · №' . $t->id;
 		$this->showScreen($actor, $chat_id, $message_id, implode("\n", $lines), [
+			[[
+				'text' => ($manual ? '☑️' : '⬜') . ' Запасной',
+				'callback_data' => 'osoloresv:' . $t->id . ':' . $player_id . ':' . ($manual ? '0' : '1'),
+			]],
 			[['text' => '❌ Удалить из турнира', 'callback_data' => 'osolodel:' . $t->id . ':' . $player_id]],
 			[['text' => '◀️ К списку', 'callback_data' => 'olist:' . $t->id]],
 		], 'solo');
 		return true;
+	}
+
+	/**
+		The «Запасной» button of the solo card: sets or clears the mark, then shows the card again.
+
+		@return bool false when the player is not solo any more
+	*/
+	public function setSoloReserve(
+		int $chat_id,
+		?int $message_id,
+		Tournament $t,
+		int $player_id,
+		Player $actor,
+		bool $reserve,
+	): bool {
+		$this->assertManager($t, $actor);
+		try {
+			$this->teams->setSoloReserveByOrganizer($actor->id, $t->id, $player_id, $reserve);
+		} catch (NotFound $e) {
+			return false;
+		}
+		$this->logger?->info(sprintf(
+			'organizer %d %s solo player %d reserve mark in tournament %d',
+			$actor->id,
+			$reserve ? 'set' : 'cleared',
+			$player_id,
+			$t->id,
+		));
+		return $this->showSoloCard($chat_id, $message_id, $t, $player_id, $actor);
 	}
 
 	/**

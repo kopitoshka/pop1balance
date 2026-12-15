@@ -111,6 +111,7 @@ CREATE TABLE solo_players (
 	tournament_id   INTEGER NOT NULL REFERENCES tournaments(id) ON DELETE CASCADE,
 	player_id       INTEGER NOT NULL REFERENCES players(id),
 	created_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+	is_reserve      INTEGER NOT NULL DEFAULT 0,
 	PRIMARY KEY (tournament_id, player_id)
 );
 

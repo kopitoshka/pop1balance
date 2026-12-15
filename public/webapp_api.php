@@ -120,6 +120,9 @@ try {
 		$result = $app->team_form->disband($init, $token);
 	} elseif ($op === 'solo_bootstrap') {
 		$result = $app->solo_form->bootstrap($init, $token);
+	} elseif ($op === 'solo_reserve') {
+		$reserve = filter_var($body['reserve'] ?? false, FILTER_VALIDATE_BOOLEAN);
+		$result = $app->solo_form->setReserve($init, $token, $reserve);
 	} elseif ($op === 'solo_remove') {
 		$notify = filter_var($body['notify'] ?? false, FILTER_VALIDATE_BOOLEAN);
 		$result = $app->solo_form->remove($init, $token, $notify);
