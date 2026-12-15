@@ -124,7 +124,8 @@ class OrganizerTeams {
 		foreach ($teams as $team) {
 			$entry = $this->teams->get($team->id);
 			$place = $lineup->placementOf($team->captain_id) ?? 'forming';
-			$status = $place === 'reserve' ? 'запас' : 'в сетке';
+			// A full team in the main lineup shows its count, like a team that is not full yet.
+			$status = $place === 'reserve' ? 'запас' : $entry->size() . '/' . $t->team_size;
 			$points = $this->teams->pointsOf($entry);
 			$limit = $t->hasLevelLimit() ? $t->max_points : null;
 			$over = $limit !== null && $points > $limit;
@@ -201,7 +202,7 @@ class OrganizerTeams {
 	}
 
 	/**
-		Totals under the list, from the same lineup that decides «в сетке», «запас» and the counts above:
+		Totals under the list, from the same lineup that decides «запас» and the counts shown above:
 		 - full / not full teams: all teams of the tournament, запас teams included (they are full);
 		   left out when team_size is 1;
 		 - «Записано игроков: N из M»: N = players in the main lineup (main teams + main solo), the

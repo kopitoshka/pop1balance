@@ -95,7 +95,7 @@ class TeamListAutoUpdateTest extends IntegrationTestCase {
 		$this->app->team_list_sync->flush();
 		$edits = $this->edits();
 		self::assertCount(1, $edits);
-		self::assertStringContainsString('Первая · в сетке', $edits[0]['text']);
+		self::assertStringContainsString('Первая · 2/2', $edits[0]['text']);
 		self::assertSame(['A. 🛡 Первая · 2/2'], self::buttonTexts($edits[0]));
 	}
 
@@ -244,7 +244,7 @@ class TeamListAutoUpdateTest extends IntegrationTestCase {
 
 		$edits = $this->edits();
 		self::assertCount(1, $edits);
-		self::assertStringContainsString('Первая · в сетке', $edits[0]['text']);
+		self::assertStringContainsString('Первая · 2/2', $edits[0]['text']);
 		self::assertStringContainsString('🔒 Турнир отменён — список больше не обновляется.', $edits[0]['text']);
 		self::assertSame([], $edits[0]['reply_markup']['inline_keyboard']);
 		self::assertNull($this->tracked());

@@ -62,9 +62,9 @@ class OrganizerTeamsTimeTest extends IntegrationTestCase {
 		sort($sorted);
 		self::assertSame($sorted, $positions, $text);
 		self::assertStringContainsString('🙋 <a href="https://t.me/earlysolo">@earlysolo</a> · lvl.3 · 09.11 15:00', $text);
-		self::assertStringContainsString('Первая · в сетке · lvl.6 · 09.11 15:10', $text);
+		self::assertStringContainsString('Первая · 2/2 · lvl.6 · 09.11 15:10', $text);
 		self::assertStringContainsString('🙋 <a href="https://t.me/latesolo">@latesolo</a> · lvl.3 · 09.11 15:20', $text);
-		self::assertStringContainsString('Вторая · в сетке · lvl.6 · 09.11 15:30', $text);
+		self::assertStringContainsString('Вторая · 2/2 · lvl.6 · 09.11 15:30', $text);
 		// Buttons stay in team creation order and are not reordered by the text.
 		self::assertCount(2, $buttons);
 		self::assertStringStartsWith('A. 🛡 Первая', $buttons[0]);
@@ -142,7 +142,7 @@ class OrganizerTeamsTimeTest extends IntegrationTestCase {
 		$this->app->teams->addPlayer($cap->id, $team->team->id, $this->player('mate')->id);
 
 		[$text] = $this->openList($t->id);
-		self::assertStringContainsString('Поздняя · в сетке · lvl.6 · 09.11 15:00', $text);
+		self::assertStringContainsString('Поздняя · 2/2 · lvl.6 · 09.11 15:00', $text);
 		self::assertLessThan(strpos($text, '@solo'), strpos($text, 'Поздняя'), $text);
 	}
 
