@@ -306,8 +306,17 @@ class SuperAdminTest extends IntegrationTestCase {
 		self::assertSame([], $this->suLines());
 	}
 
-	public function testGrantByReplyToAMessage(): void {
+	public function testSuInAGroupOnlyRedirectsAndChangesNothing(): void {
 		$vasya = $this->player('vasya');
+		foreach (['/su', '/su on', '/su off', '/su list', '/su grant @vasya', '/su revoke @vasya', '/su@' . self::BOT_USERNAME . ' on'] as $command) {
+			$reply = $this->sayInGroup($this->owner, $command);
+			self::assertStringContainsString('Пойдём в личку', $reply, $command);
+			$sent = $this->http->sent('sendMessage');
+			$markup = end($sent)['reply_markup']['inline_keyboard'][0][0] ?? [];
+			self::assertSame('💬 Написать в личку', $markup['text'] ?? null, $command);
+		}
+		self::assertFalse($this->app->access->hasSuRight($vasya->id), '/su grant in a group grants nothing');
+
 		$this->http->reset();
 		$this->dispatch($this->groupMessage($this->owner, '/su grant', ['reply_to_message' => [
 			'message_id' => 5,
@@ -316,32 +325,8 @@ class SuperAdminTest extends IntegrationTestCase {
 			'date' => 0,
 			'text' => 'hi',
 		]]));
-		self::assertTrue($this->app->access->hasSuRight($vasya->id));
-	}
-
-	public function testItWorksInGroups(): void {
-		$vasya = $this->player('vasya');
-		self::assertStringContainsString('Дала право суперадмина', $this->sayInGroup($this->owner, '/su grant @vasya'));
-		self::assertStringContainsString('Режим суперадмина: выключен.', $this->sayInGroup($vasya, '/su'));
-		self::assertStringContainsString('Включила режим суперадмина', $this->sayInGroup($vasya, '/su on'));
-		self::assertTrue($this->app->access->isSuper($vasya->id));
-		self::assertStringContainsString('Режим суперадмина: включён.', $this->sayInGroup($this->owner, '/su'));
-		self::assertStringContainsString('Выключила режим суперадмина', $this->sayInGroup($vasya, '/su@' . self::BOT_USERNAME . ' off'));
-	}
-
-	// ---- a player without the right
-
-	public function testWithoutTheRightSuIsAnUnknownCommand(): void {
-		$vasya = $this->player('vasya');
-		$petya = $this->player('petya');
-		$unknown = $this->say($vasya, '/nosuchthing');
-		self::assertSame(self::UNKNOWN, $unknown);
-
-		foreach (['/su', '/su on', '/su off', '/su list', '/su grant @petya', '/su revoke @petya', '/SU on'] as $command) {
-			self::assertSame($unknown, $this->say($vasya, $command), $command);
-		}
-		self::assertFalse($this->app->access->hasSuRight($petya->id));
-		self::assertFalse($this->app->access->isSuper($vasya->id));
+		self::assertStringContainsString('Пойдём в личку', $this->http->lastText());
+		self::assertFalse($this->app->access->hasSuRight($vasya->id), '/su grant by reply in a group grants nothing');
 		self::assertSame([], $this->suLines());
 	}
 
