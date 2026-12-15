@@ -48,6 +48,7 @@
 		results: $('results'),
 		contacts: $('contacts'),
 		sum: $('sum'),
+		breakdown: $('sum-breakdown'),
 		bar: $('bar'),
 		bar_fill: $('bar-fill'),
 		roster_error: $('roster-error'),
@@ -135,6 +136,12 @@
 		return teamPoints(members.map(function (m) {
 			return m.level;
 		}));
+	}
+
+	function levelsSum() {
+		return members.reduce(function (acc, m) {
+			return acc + m.level;
+		}, 0);
 	}
 
 	function overLimit() {
@@ -368,6 +375,7 @@
 		var sum = points();
 		var max = boot.tournament.max_points;
 		el.sum.textContent = '';
+		renderBreakdown();
 		el.sum.appendChild(node('span', '', 'Сумма уровней'));
 		if (max === null) {
 			el.sum.appendChild(node('span', '', fmt(sum) + ' · без лимита'));
@@ -392,6 +400,17 @@
 			setError(el.roster_error, '');
 			el.roster_error.dataset.live = '';
 		}
+	}
+
+	// Under the sum, only when there is a pair bonus: «Уровни 12 + бонус за пары 3 = 15».
+	function renderBreakdown() {
+		var total = points();
+		var base = levelsSum();
+		var bonus = Math.round((total - base) * 100) / 100;
+		el.breakdown.hidden = !(bonus > 0);
+		el.breakdown.textContent = bonus > 0
+			? 'Уровни ' + fmt(Math.round(base * 100) / 100) + ' + бонус за пары ' + fmt(bonus) + ' = ' + fmt(total)
+			: '';
 	}
 
 	function render() {
