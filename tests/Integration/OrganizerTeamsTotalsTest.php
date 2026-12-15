@@ -22,7 +22,9 @@ class OrganizerTeamsTotalsTest extends IntegrationTestCase {
 		$buttons = [];
 		foreach ($last['reply_markup']['inline_keyboard'] ?? [] as $row) {
 			foreach ($row as $button) {
-				$buttons[] = $button['text'];
+				if ($button['text'] !== '🔑 Отправить код') {
+					$buttons[] = $button['text'];
+				}
 			}
 		}
 		return [(string) $last['text'], $buttons];

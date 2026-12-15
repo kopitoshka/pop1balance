@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 // Mini App API: player picker (bootstrap/search/submit) and the tournament form
 // (create_bootstrap/create_submit, edit_*), the picture upload of that form (tournament_image:
-// multipart/form-data with the fields op, ctx, init_data and the file «image»), the team form (team_*), the solo player card (solo_*)
+// multipart/form-data with the fields op, ctx, init_data and the file «image»), the team form (team_*), the solo player card (solo_*), the room code window (room_*)
 // and the owner's player card (player_*, opened by a context token or by the start_param of a Direct
 // Mini App link). Auth is Telegram initData HMAC, not the webhook secret.
 
 use P1Bot\App\CreateTournamentForm;
+use P1Bot\App\RoomCodeForm;
 use P1Bot\App\SoloForm;
 use P1Bot\App\TeamForm;
 use P1Bot\App\WebAppFormError;
@@ -62,6 +63,11 @@ if ($init === '' && isset($_SERVER['HTTP_X_TELEGRAM_INIT_DATA'])) {
 
 // The player card may come without a token: a Direct Mini App link carries the player id in the signed start_param.
 if ($op === '' || ($token === '' && !str_starts_with($op, 'player_'))) {
+	if (str_starts_with($op, 'room_')) {
+		http_response_code(400);
+		echo json_encode((new WebAppFormError(RoomCodeForm::EXPIRED_TEXT, '', WebAppFormError::EXPIRED))->toArray(), JSON_UNESCAPED_UNICODE);
+		exit;
+	}
 	if (str_starts_with($op, 'solo_')) {
 		http_response_code(400);
 		echo json_encode((new WebAppFormError(SoloForm::EXPIRED_TEXT, '', WebAppFormError::EXPIRED))->toArray(), JSON_UNESCAPED_UNICODE);
@@ -118,6 +124,10 @@ try {
 		$result = $app->team_form->leave($init, $token);
 	} elseif ($op === 'team_disband') {
 		$result = $app->team_form->disband($init, $token);
+	} elseif ($op === 'room_bootstrap') {
+		$result = $app->room_form->bootstrap($init, $token);
+	} elseif ($op === 'room_send') {
+		$result = $app->room_form->send($init, $token, (string) ($body['code'] ?? ''));
 	} elseif ($op === 'solo_bootstrap') {
 		$result = $app->solo_form->bootstrap($init, $token);
 	} elseif ($op === 'solo_reserve') {
@@ -161,6 +171,16 @@ try {
 		fastcgi_finish_request();
 	}
 	$app->team_list_sync->flush();
+	if ($op === 'room_send') {
+		// The code was queued; the DMs go out now, in batches, after the answer. Cron finishes what is left.
+		set_time_limit(90);
+		ignore_user_abort(true);
+		try {
+			$app->room_code->processPending();
+		} catch (Throwable $e) {
+			$logger->exception($e, 'room code send');
+		}
+	}
 } catch (WebAppFormError $e) {
 	$logger->info('webapp form: ' . $e->reason . ' ' . $e->field . ' ' . $e->getMessage());
 	http_response_code(400);

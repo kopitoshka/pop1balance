@@ -90,6 +90,14 @@ return [
 		'max_requests'   => Env::int('GROUP_RATE_LIMIT_MAX', 3),
 		'window_minutes' => Env::int('GROUP_RATE_LIMIT_MINUTES', 5),
 	],
+	// «🔑 Отправить код»: the organizer sends the room code to everyone in the tournament.
+	'room_code' => [
+		// The button works from this many minutes before the start until the tournament is finished
+		'send_before_minutes' => Env::int('ROOM_CODE_SEND_BEFORE_MINUTES', 60),
+		// DMs per batch and the shortest time of one batch (Telegram allows about 30 messages a second)
+		'batch_size'          => Env::int('ROOM_CODE_BATCH_SIZE', 25),
+		'batch_pause_ms'      => Env::int('ROOM_CODE_BATCH_PAUSE_MS', 1000),
+	],
 	'admins_cache_minutes'     => Env::int('ADMINS_CACHE_MINUTES', 10),
 	'conversation_ttl_minutes' => Env::int('CONVERSATION_TTL_MINUTES', 30),
 	// The bot's name for the AI (she speaks in the feminine gender); empty = no name

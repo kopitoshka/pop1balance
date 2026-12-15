@@ -125,7 +125,7 @@ class OrganizerTeams {
 		solo player buttons.
 		A closing note (the tournament no longer takes changes) goes to the end of the text.
 
-		@return array{text: string, teams: list<array{team_id: int, text: string}>, solos: list<array{player_id: int, text: string}>}
+		@return array{text: string, teams: list<array{team_id: int, text: string}>, solos: list<array{player_id: int, text: string}>, room: string}
 	*/
 	public function view(Tournament $t, ?string $note = null): array {
 		$lineup = $this->tournaments->lineup($t->id);
@@ -242,7 +242,12 @@ class OrganizerTeams {
 			$lines[] = '';
 			$lines[] = Html::e($note);
 		}
-		return ['text' => implode("\n", $lines), 'teams' => $buttons, 'solos' => $solo_buttons];
+		return [
+			'text' => implode("\n", $lines),
+			'teams' => $buttons,
+			'solos' => $solo_buttons,
+			'room' => $this->room_code?->window($t) ?? RoomCode::OVER,
+		];
 	}
 
 	/**
@@ -291,6 +296,13 @@ class OrganizerTeams {
 	}
 
 	protected ?SoloForm $solo_form = null;
+	protected ?RoomCode $room_code = null;
+	protected ?RoomCodeForm $room_form = null;
+
+	public function setRoomCode(RoomCode $room_code, RoomCodeForm $room_form): void {
+		$this->room_code = $room_code;
+		$this->room_form = $room_form;
+	}
 
 	public function setSoloForm(SoloForm $solo_form): void {
 		$this->solo_form = $solo_form;
@@ -305,7 +317,7 @@ class OrganizerTeams {
 		Telegram allows 100 buttons in a keyboard. When there are more solo players than fit, only the
 		first ones (in text order) get a button; the text still lists them all.
 
-		@param array{text: string, teams: list<array{team_id: int, text: string}>, solos: list<array{player_id: int, text: string}>} $view
+		@param array{text: string, teams: list<array{team_id: int, text: string}>, solos: list<array{player_id: int, text: string}>, room: string} $view
 		@return list<list<array<string, mixed>>>
 	*/
 	public function keyboard(array $view, Player $actor, int $chat_id, int $tournament_id): array {
@@ -315,9 +327,10 @@ class OrganizerTeams {
 			$rows[] = [$button ?? ['text' => $team['text'], 'callback_data' => 'tcard:' . $team['team_id']]];
 		}
 		$add = $this->form?->button($actor, $chat_id, $tournament_id, null, null, '➕ Добавить команду');
-		$room = self::MAX_BUTTONS - count($rows) - ($add !== null ? 1 : 0);
+		$room_button = $this->roomButton($view['room'] ?? RoomCode::OVER, $actor, $chat_id, $tournament_id);
+		$free = self::MAX_BUTTONS - count($rows) - ($add !== null ? 1 : 0) - ($room_button !== null ? 1 : 0);
 		$solo_row = [];
-		foreach (array_slice($view['solos'], 0, max(0, $room)) as $solo) {
+		foreach (array_slice($view['solos'], 0, max(0, $free)) as $solo) {
 			$button = $this->solo_form?->button($actor, $chat_id, $tournament_id, $solo['player_id'], $solo['text']);
 			$solo_row[] = $button ?? ['text' => $solo['text'], 'callback_data' => 'osolo:' . $tournament_id . ':' . $solo['player_id']];
 			if (count($solo_row) === self::SOLO_PER_ROW) {
@@ -328,6 +341,9 @@ class OrganizerTeams {
 		if ($solo_row !== []) {
 			$rows[] = $solo_row;
 		}
+		if ($room_button !== null) {
+			$rows[] = [$room_button];
+		}
 		if ($add !== null) {
 			$rows[] = [$add];
 		}
@@ -335,15 +351,34 @@ class OrganizerTeams {
 	}
 
 	/**
+		«🔑 Отправить код»: a Mini App button while the sending window is open, a plain button before
+		it (it answers with the alert), none when the tournament is over.
+
+		@return array<string, mixed>|null
+	*/
+	protected function roomButton(string $window, Player $actor, int $chat_id, int $tournament_id): ?array {
+		if ($this->room_code === null || $window === RoomCode::OVER) {
+			return null;
+		}
+		if ($window === RoomCode::OPEN) {
+			$button = $this->room_form?->button($actor, $chat_id, $tournament_id);
+			if ($button !== null) {
+				return $button;
+			}
+		}
+		return ['text' => RoomCode::BUTTON, 'callback_data' => 'rcode:' . $tournament_id];
+	}
+
+	/**
 		Fingerprint of what the viewer sees: the text, the team and solo buttons and whether the add
 		button is there.
 		Mini App links carry a fresh token every time, so the links themselves are left out.
 
-		@param array{text: string, teams: list<array{team_id: int, text: string}>, solos: list<array{player_id: int, text: string}>} $view
+		@param array{text: string, teams: list<array{team_id: int, text: string}>, solos: list<array{player_id: int, text: string}>, room: string} $view
 	*/
 	public function signature(array $view, Player $actor): string {
 		$with_form = $this->form !== null && $this->form->isAvailable() && $actor->tg_user_id !== null;
-		return sha1($view['text'] . "\n" . json_encode([$view['teams'], $view['solos']], JSON_UNESCAPED_UNICODE) . "\n" . ($with_form ? 'form' : 'cards'));
+		return sha1($view['text'] . "\n" . json_encode([$view['teams'], $view['solos']], JSON_UNESCAPED_UNICODE) . "\n" . ($with_form ? 'form' : 'cards') . "\n" . ($view['room'] ?? ''));
 	}
 
 	/**

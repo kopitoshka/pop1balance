@@ -45,7 +45,9 @@ class TeamListAutoUpdateTest extends IntegrationTestCase {
 		$texts = [];
 		foreach ($request['reply_markup']['inline_keyboard'] ?? [] as $row) {
 			foreach ($row as $button) {
-				$texts[] = $button['text'];
+				if ($button['text'] !== '🔑 Отправить код') {
+					$texts[] = $button['text'];
+				}
 			}
 		}
 		return $texts;

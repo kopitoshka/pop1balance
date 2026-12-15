@@ -51,6 +51,7 @@ class CronRunner {
 		protected string $bot_username = '',
 		protected ?TournamentImages $images = null,
 		protected ?TeamListSync $list_sync = null,
+		protected ?RoomCode $room_code = null,
 	) {
 	}
 
@@ -89,6 +90,13 @@ class CronRunner {
 
 		// Tournaments that started or finished: the tracked organizer lists show their final state.
 		$this->list_sync?->flush();
+
+		// Room codes that were not sent to everyone yet (a long send, or Telegram asked to wait).
+		try {
+			$this->room_code?->processPending();
+		} catch (Throwable $e) {
+			$this->logger->exception($e, 'room code queue');
+		}
 
 		return [
 			'images_swept' => $images_swept,

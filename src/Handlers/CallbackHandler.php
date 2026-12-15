@@ -11,6 +11,8 @@ use P1Bot\App\TeamDisbandNotifier;
 use P1Bot\App\DraftCards;
 use P1Bot\App\PrivateGroups;
 use P1Bot\App\PrivateViews;
+use P1Bot\App\RoomCode;
+use P1Bot\App\RoomCodeForm;
 use P1Bot\App\OrganizerTeams;
 use P1Bot\App\PendingTextGuard;
 use P1Bot\App\TeamForm;
@@ -61,6 +63,8 @@ class CallbackHandler {
 		protected ?OrganizerTeams $organizer = null,
 		protected ?PendingTextGuard $pending_guard = null,
 		protected ?TeamForm $team_form = null,
+		protected ?RoomCode $room_code = null,
+		protected ?RoomCodeForm $room_form = null,
 	) {
 	}
 
@@ -110,7 +114,7 @@ class CallbackHandler {
 		if ($query->chat_id !== null && $query->chat_id > 0 && $this->handleOrganizerCallbacks($query, $player)) {
 			return;
 		}
-		if ($query->chat_id !== null && $query->chat_id > 0 && $this->handleOrganizerSoloCallbacks($query, $player)) {
+		if ($query->chat_id !== null && $query->chat_id > 0 && ($this->handleOrganizerSoloCallbacks($query, $player) || $this->handleRoomCodeCallback($query, $player))) {
 			return;
 		}
 		if (!preg_match('/^([a-z]+):(-?\d+)$/', $query->data, $m)) {
@@ -423,6 +427,38 @@ class CallbackHandler {
 			} else {
 				$this->offerTeamForm($query, $player, $t, $entry->team->id);
 			}
+		} catch (DomainError $e) {
+			$this->api->answerCallbackQuery($query->id, $e->getMessage(), true);
+		}
+		return true;
+	}
+
+	/**
+		rcode:<t> — «🔑 Отправить код» pressed as a plain button: before the sending window it answers
+		with the alert; inside it (the button was drawn earlier) it sends the Mini App button.
+	*/
+	protected function handleRoomCodeCallback(CallbackQuery $query, Player $player): bool {
+		if (!preg_match('/^rcode:(\d+)$/', $query->data, $m) || $this->room_code === null) {
+			return false;
+		}
+		try {
+			$t = $this->tournaments->get((int) $m[1]);
+			if (!$this->room_code->canSend($t, $player)) {
+				throw new DomainError(RoomCodeForm::FORBIDDEN_TEXT);
+			}
+			$error = $this->room_code->windowError($t);
+			if ($error !== null) {
+				$this->api->answerCallbackQuery($query->id, $error, true);
+				return true;
+			}
+			$chat_id = (int) $query->chat_id;
+			$button = $chat_id > 0 ? $this->room_form?->button($player, $chat_id, $t->id) : null;
+			if ($button === null) {
+				$this->api->answerCallbackQuery($query->id, RoomCodeForm::UNAVAILABLE_TEXT, true);
+				return true;
+			}
+			$this->api->answerCallbackQuery($query->id);
+			$this->api->sendMessage($chat_id, 'Открой окно отправки кода:', null, ['reply_markup' => ['inline_keyboard' => [[$button]]]]);
 		} catch (DomainError $e) {
 			$this->api->answerCallbackQuery($query->id, $e->getMessage(), true);
 		}

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Код комнаты</title>
+	<script src="https://telegram.org/js/telegram-web-app.js"></script>
+	<link rel="stylesheet" href="create.css?v=2">
+	<link rel="stylesheet" href="team.css?v=4">
+</head>
+<body>
+	<form id="form" novalidate>
+		<main>
+			<h1 id="heading">🔑 Код комнаты</h1>
+			<p id="subtitle" class="tsub"></p>
+			<div id="error" class="error banner" role="alert" hidden></div>
+			<p id="loading" class="hint">Открываю окно…</p>
+			<fieldset id="fields" disabled hidden>
+				<section>
+					<label class="label" for="code">Код комнаты</label>
+					<input id="code" name="code" type="text" maxlength="6" placeholder="Например, 6FFBA4" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="code-hint code-error">
+					<p id="code-hint" class="hint">6 символов: латинские буквы и цифры. Отправлю заглавными.</p>
+					<p id="code-error" class="error" hidden></p>
+				</section>
+				<p id="info" class="hint"></p>
+			</fieldset>
+		</main>
+		<footer class="room-footer">
+			<button type="submit" id="submit" disabled>Отправить</button>
+			<button type="button" id="cancel" class="room-cancel">Отмена</button>
+		</footer>
+	</form>
+	<script src="room.js?v=1"></script>
+</body>
+</html>

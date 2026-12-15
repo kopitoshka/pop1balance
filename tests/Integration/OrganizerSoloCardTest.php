@@ -68,7 +68,7 @@ class OrganizerSoloCardTest extends IntegrationTestCase {
 			$this->app->teams->joinSolo($t->id, $p->id);
 		}
 		$list = $this->openList($t->id);
-		self::assertSame(['A. 🛡 Первая · 2/2', '🙋 @s1 | 🙋 @s2 | 🙋 @s3', '🙋 @s4'], $this->textsOf($list));
+		self::assertSame(['A. 🛡 Первая · 2/2', '🙋 @s1 | 🙋 @s2 | 🙋 @s3', '🙋 @s4', '🔑 Отправить код'], $this->textsOf($list));
 		$rows = $this->keyboardOf($list);
 		self::assertSame('osolo:' . $t->id . ':' . $names[0]->id, $rows[1][0]['callback_data']);
 		self::assertSame('osolo:' . $t->id . ':' . $names[3]->id, $rows[2][0]['callback_data']);

@@ -199,3 +199,30 @@ CREATE TABLE webapp_contexts (
 	created_at      TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 CREATE INDEX idx_webapp_ctx_expires ON webapp_contexts(expires_at);
+
+CREATE TABLE room_code_sends (
+	id              INTEGER PRIMARY KEY AUTOINCREMENT,
+	tournament_id   INTEGER NOT NULL REFERENCES tournaments(id) ON DELETE CASCADE,
+	actor_player_id INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+	code            TEXT NOT NULL,
+	is_repeat       INTEGER NOT NULL DEFAULT 0,
+	status          TEXT NOT NULL DEFAULT 'queued',
+	total           INTEGER NOT NULL DEFAULT 0,
+	delivered       INTEGER NOT NULL DEFAULT 0,
+	failed          INTEGER NOT NULL DEFAULT 0,
+	created_at      TEXT NOT NULL,
+	finished_at     TEXT NULL
+);
+CREATE INDEX idx_room_sends_tournament ON room_code_sends(tournament_id);
+CREATE INDEX idx_room_sends_status ON room_code_sends(status);
+
+CREATE TABLE room_code_deliveries (
+	send_id         INTEGER NOT NULL REFERENCES room_code_sends(id) ON DELETE CASCADE,
+	player_id       INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+	is_reserve      INTEGER NOT NULL DEFAULT 0,
+	status          TEXT NOT NULL DEFAULT 'pending',
+	reason          TEXT NULL,
+	claimed_at      TEXT NULL,
+	sent_at         TEXT NULL,
+	PRIMARY KEY (send_id, player_id)
+);

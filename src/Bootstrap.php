@@ -28,6 +28,8 @@ use P1Bot\App\PendingTextGuard;
 use P1Bot\App\PlayerForm;
 use P1Bot\App\SuperAdmin;
 use P1Bot\App\TournamentImages;
+use P1Bot\App\RoomCode;
+use P1Bot\App\RoomCodeForm;
 use P1Bot\App\SoloForm;
 use P1Bot\App\TeamForm;
 use P1Bot\App\TeamCards;
@@ -61,6 +63,7 @@ use P1Bot\Repository\ConversationRepository;
 use P1Bot\Repository\PendingActionRepository;
 use P1Bot\Repository\PlayerRepository;
 use P1Bot\Repository\SignupRepository;
+use P1Bot\Repository\RoomCodeRepository;
 use P1Bot\Repository\SoloPlayerRepository;
 use P1Bot\Repository\TeamListRepository;
 use P1Bot\Repository\TeamRepository;
@@ -134,6 +137,8 @@ class Bootstrap {
 	public CreateTournamentForm $create_form;
 	public TeamForm $team_form;
 	public SoloForm $solo_form;
+	public RoomCode $room_code;
+	public RoomCodeForm $room_form;
 	public PlayerAdmin $player_admin;
 	public PlayerForm $player_form;
 	public SuperAdmin $super_admin;
@@ -419,6 +424,33 @@ class Bootstrap {
 			$this->logger,
 		);
 		$this->organizer_teams->setSoloForm($this->solo_form);
+		$room_config = (array) ($config['room_code'] ?? []);
+		$this->room_code = new RoomCode(
+			new RoomCodeRepository($this->db),
+			$this->players,
+			$this->team_repo,
+			$this->teams,
+			$this->tournaments,
+			$this->access,
+			$this->telegram,
+			$clock,
+			$this->logger,
+			$this->bot->username,
+			(int) ($room_config['send_before_minutes'] ?? 60),
+			(int) ($room_config['batch_size'] ?? 25),
+			(int) ($room_config['batch_pause_ms'] ?? 1000),
+		);
+		$this->room_form = new RoomCodeForm(
+			$this->webapp_contexts,
+			$this->players,
+			$this->tournaments,
+			$this->access,
+			$this->room_code,
+			$clock,
+			(string) ($config['telegram']['token'] ?? ''),
+			(string) ($config['telegram']['webhook_url'] ?? ''),
+		);
+		$this->organizer_teams->setRoomCode($this->room_code, $this->room_form);
 		$this->organizer_teams->setForm($this->team_form);
 		$this->create_form = new CreateTournamentForm(
 			$this->webapp_contexts,
@@ -551,6 +583,7 @@ class Bootstrap {
 		$views->setImages($this->images);
 		$this->create_form->setViews($views);
 		$views->setTeamForm($this->team_form);
+		$views->setRoomCode($this->room_code, $this->room_form);
 		$this->team_form->setViews($views);
 		$commands->setPrivateViews($views);
 		$messages->setViews($views);
@@ -598,6 +631,8 @@ class Bootstrap {
 			$this->organizer_teams,
 			$this->pending_guard,
 			$this->team_form,
+			$this->room_code,
+			$this->room_form,
 		);
 		$this->router = new UpdateRouter(
 			$this->telegram,
@@ -665,6 +700,7 @@ class Bootstrap {
 			$this->bot->username,
 			$this->images,
 			$this->team_list_sync,
+			$this->room_code,
 		);
 	}
 

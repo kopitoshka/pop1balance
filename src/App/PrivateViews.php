@@ -65,6 +65,13 @@ class PrivateViews {
 	}
 
 	protected ?TeamForm $team_form = null;
+	protected ?RoomCode $room_code = null;
+	protected ?RoomCodeForm $room_form = null;
+
+	public function setRoomCode(?RoomCode $room_code, ?RoomCodeForm $room_form): void {
+		$this->room_code = $room_code;
+		$this->room_form = $room_form;
+	}
 
 	public function setTeamForm(?TeamForm $form): void {
 		$this->team_form = $form;
@@ -115,6 +122,12 @@ class PrivateViews {
 			}
 		}
 		if ($can_manage) {
+			// «🔑 Отправить код»: a Mini App button in the sending window, a plain one before it (alert).
+			if ($this->room_code !== null && in_array($t->status, TournamentStatus::active(), true)) {
+				$window = $this->room_code->window($t);
+				$room = $window === RoomCode::OPEN ? $this->room_form?->button($player, (int) $player->tg_user_id, $t->id) : null;
+				$rows[] = [$room ?? ['text' => RoomCode::BUTTON, 'callback_data' => 'rcode:' . $t->id]];
+			}
 			if ($t->status !== TournamentStatus::DRAFT && in_array($t->status, CreateTournamentForm::EDITABLE, true)) {
 				$edit = $this->create_form?->editButton($t, (int) $player->tg_user_id, $player->id);
 				if ($edit !== null) {
