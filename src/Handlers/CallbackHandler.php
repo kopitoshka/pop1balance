@@ -430,11 +430,12 @@ class CallbackHandler {
 	}
 
 	/**
-		Solo players in the organizer list: osolo:<t>:<p> card, osolodel:<t>:<p> confirmation,
-		osoloyes:<t>:<p> removal, olist:<t> back to the list in the same message.
+		Solo players in the organizer list: osolo:<t>:<p> card, osolodel:<t>:<p>[:0|1] confirmation
+		(the toggle switches it; from the card it is off), osoloyes:<t>:<p>[:0|1] removal, olist:<t> back to the list in the same message.
 	*/
 	protected function handleOrganizerSoloCallbacks(CallbackQuery $query, Player $player): bool {
-		if (!preg_match('/^(osolo|osolodel|osoloyes|olist):(\d+)(?::(\d+))?$/', $query->data, $m) || $this->organizer === null) {
+		// Optional last part: the notify toggle, 0 or 1 (default 0).
+		if (!preg_match('/^(osolo|osolodel|osoloyes|olist):(\d+)(?::(\d+))?(?::([01]))?$/', $query->data, $m) || $this->organizer === null) {
 			return false;
 		}
 		if ($m[1] !== 'olist' && !isset($m[3])) {
@@ -453,10 +454,10 @@ class CallbackHandler {
 					$ok = $this->organizer->showSoloCard($chat_id, $query->message_id, $t, $player_id, $player);
 					break;
 				case 'osolodel':
-					$ok = $this->organizer->showSoloRemoveConfirm($chat_id, $query->message_id, $t, $player_id, $player);
+					$ok = $this->organizer->showSoloRemoveConfirm($chat_id, $query->message_id, $t, $player_id, $player, ($m[4] ?? '0') === '1');
 					break;
 				case 'osoloyes':
-					$ok = $this->organizer->removeSolo($chat_id, $query->message_id, $t, $player_id, $player);
+					$ok = $this->organizer->removeSolo($chat_id, $query->message_id, $t, $player_id, $player, ($m[4] ?? '0') === '1');
 					if ($ok) {
 						$this->announcer->refresh($t->id);
 					}

@@ -35,6 +35,7 @@ class OrganizerTeamsSoloTest extends IntegrationTestCase {
 		$entry = $this->app->teams->createTeam($t->id, $cap->id, 'Секта', [$mate->id]);
 		[$text_before, $buttons_before] = $this->openList($t->id);
 		self::assertStringNotContainsString('Ищут команду', $text_before);
+		self::assertStringNotContainsString('Соло игроки', $text_before, 'no solo header without solo players');
 
 		$solo = $this->player('soloone');
 		$solo2 = $this->player('solotwo');
@@ -42,7 +43,8 @@ class OrganizerTeamsSoloTest extends IntegrationTestCase {
 		$this->app->teams->joinSolo($t->id, $solo2->id);
 
 		[$text, $buttons] = $this->openList($t->id);
-		self::assertStringNotContainsString('Ищут команду', $text, 'the separate solo block is gone in the merged list');
+		self::assertStringNotContainsString('Ищут команду', $text);
+		self::assertStringContainsString("\n\n🙋 <b>Соло игроки:</b>\n🙋 ", $text, 'solo players are a separate block after the teams');
 		self::assertStringContainsString('🙋 <a href="https://t.me/soloone">@soloone</a> · ', $text);
 		self::assertStringContainsString('@solotwo', $text);
 		self::assertStringNotContainsString('запас', $text);
@@ -76,7 +78,7 @@ class OrganizerTeamsSoloTest extends IntegrationTestCase {
 		$this->app->teams->joinSolo($t->id, $a->id);
 		$this->app->teams->joinSolo($t->id, $b->id);
 		[$text] = $this->openList($t->id);
-		self::assertMatchesRegularExpression('/>@firstsolo<\/a> · lvl.3 · \d\d\.\d\d \d\d:\d\d\n\n🙋 .*@secondsolo<\/a> · запас · /u', $text);
+		self::assertMatchesRegularExpression('/>@firstsolo<\/a> · lvl.3 · \d\d\.\d\d \d\d:\d\d\n🙋 .*@secondsolo<\/a> · запас · /u', $text);
 		self::assertStringNotContainsString('@firstsolo · запас', $text);
 	}
 

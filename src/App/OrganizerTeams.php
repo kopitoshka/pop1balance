@@ -137,9 +137,10 @@ class OrganizerTeams {
 			$lines[] = 'Пока нет ни одной команды.';
 		}
 
-		// One chronological list: teams by their creation time, solo players by their sign-up time.
-		// Entries without a time go last. Buttons keep the team order by id.
+		// Two blocks: teams by creation time, then solo players by sign-up time, each oldest first.
+		// Entries without a time go last. Team buttons keep the team order by id.
 		$entries = [];
+		$solo_entries = [];
 		foreach ($teams as $team) {
 			$entry = $this->teams->get($team->id);
 			$place = $lineup->placementOf($team->captain_id) ?? 'forming';
@@ -186,9 +187,9 @@ class OrganizerTeams {
 				$line .= ' · lvl.' . Levels::format($this->teams->liveLevel($solo->player_id));
 				$line .= ' · ' . self::timeLabel($solo->created_at);
 				$solo_player = $this->players->find($solo->player_id);
-				$entries[] = [
+				$solo_entries[] = [
 					'time' => $solo->created_at->getTimestamp(),
-					'order' => count($entries),
+					'order' => count($solo_entries),
 					'lines' => [$line],
 					'solo' => [
 						'player_id' => $solo->player_id,
@@ -197,12 +198,14 @@ class OrganizerTeams {
 				];
 			}
 		}
-		usort($entries, static function (array $a, array $b): int {
+		$by_time = static function (array $a, array $b): int {
 			if (($a['time'] === null) !== ($b['time'] === null)) {
 				return $a['time'] === null ? 1 : -1;
 			}
 			return ($a['time'] <=> $b['time']) ?: ($a['order'] <=> $b['order']);
-		});
+		};
+		usort($entries, $by_time);
+		usort($solo_entries, $by_time);
 		foreach ($entries as $i => $entry) {
 			if ($i > 0 || $teams === []) {
 				$lines[] = '';
@@ -211,9 +214,19 @@ class OrganizerTeams {
 				$lines[] = $line;
 			}
 		}
+		if ($solo_entries !== []) {
+			$lines[] = '';
+			$lines[] = '🙋 <b>Соло игроки:</b>';
+			foreach ($solo_entries as $entry) {
+				foreach ($entry['lines'] as $line) {
+					$lines[] = $line;
+				}
+			}
+		}
+
 		// Solo buttons follow the text order (chronological).
 		$solo_buttons = [];
-		foreach ($entries as $entry) {
+		foreach ($solo_entries as $entry) {
 			if (isset($entry['solo'])) {
 				$solo_buttons[] = $entry['solo'];
 			}
@@ -443,7 +456,19 @@ class OrganizerTeams {
 		return true;
 	}
 
-	public function showSoloRemoveConfirm(int $chat_id, ?int $message_id, Tournament $t, int $player_id, Player $actor): bool {
+	/**
+		Confirmation of solo removal. The admin chooses whether to tell the player: a toggle,
+		off by default, whose state is carried in callback_data. No toggle for a player without a
+		linked Telegram account, who cannot get a DM.
+	*/
+	public function showSoloRemoveConfirm(
+		int $chat_id,
+		?int $message_id,
+		Tournament $t,
+		int $player_id,
+		Player $actor,
+		bool $notify = false,
+	): bool {
 		$this->assertManager($t, $actor);
 		if ($this->soloOf($t, $player_id) === null) {
 			return false;
@@ -451,20 +476,38 @@ class OrganizerTeams {
 		$player = $this->players->find($player_id);
 		$name = $player !== null ? $player->name() : '#' . $player_id;
 		$text = 'Удалить ' . Html::e($name) . ' из турнира «' . Html::e($t->title) . '»?';
-		$this->showScreen($actor, $chat_id, $message_id, $text, [[
-			['text' => 'Да, удалить', 'callback_data' => 'osoloyes:' . $t->id . ':' . $player_id],
+		$linked = $player !== null && $player->tg_user_id !== null;
+		$notify = $notify && $linked;
+		$flag = $notify ? '1' : '0';
+		$rows = [];
+		if ($linked) {
+			$rows[] = [[
+				'text' => $notify ? '🔔 Оповестить игрока' : '🔕 Не оповещать игрока',
+				'callback_data' => 'osolodel:' . $t->id . ':' . $player_id . ':' . ($notify ? '0' : '1'),
+			]];
+		}
+		$rows[] = [
+			['text' => 'Да, удалить', 'callback_data' => 'osoloyes:' . $t->id . ':' . $player_id . ':' . $flag],
 			['text' => 'Отмена', 'callback_data' => 'osolo:' . $t->id . ':' . $player_id],
-		]], 'solo');
+		];
+		$this->showScreen($actor, $chat_id, $message_id, $text, $rows, 'solo');
 		return true;
 	}
 
 	/**
 		Removes the solo player (permission and lineup rules in TeamService), tells them by DM when
-		they can receive it, and shows the list again in the same message.
+		the admin asked for it and they can receive it, and shows the list again in the same message.
 
 		@return bool false when the player is not solo any more
 	*/
-	public function removeSolo(int $chat_id, ?int $message_id, Tournament $t, int $player_id, Player $actor): bool {
+	public function removeSolo(
+		int $chat_id,
+		?int $message_id,
+		Tournament $t,
+		int $player_id,
+		Player $actor,
+		bool $notify = false,
+	): bool {
 		$this->assertManager($t, $actor);
 		try {
 			$this->teams->removeSoloByOrganizer($actor->id, $t->id, $player_id);
@@ -477,7 +520,9 @@ class OrganizerTeams {
 			$player_id,
 			$t->id,
 		));
-		$this->dmRemovedSolo($t, $player_id);
+		if ($notify) {
+			$this->dmRemovedSolo($t, $player_id);
+		}
 		$this->showListInPlace($chat_id, $message_id, $this->tournaments->get($t->id), $actor);
 		return true;
 	}

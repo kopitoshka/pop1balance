@@ -33,7 +33,7 @@ class OrganizerTeamsTimeTest extends IntegrationTestCase {
 		return $this->app->signup_repo->find($tournament_id, $player_id)?->format('Y-m-d H:i:s');
 	}
 
-	public function testTeamsAndSoloPlayersAreMergedOldestFirstWithMoscowTimes(): void {
+	public function testTeamsThenSoloBlockEachOldestFirstWithMoscowTimes(): void {
 		$t = $this->openTournament(2, '3,3', 20);
 		// 12:00 UTC = 15:00 MSK
 		$early_solo = $this->player('earlysolo');
@@ -52,12 +52,15 @@ class OrganizerTeamsTimeTest extends IntegrationTestCase {
 		$this->app->teams->createTeam($t->id, $cap2->id, 'Вторая', [$this->player('mate2')->id]);
 
 		[$text, $buttons] = $this->openList($t->id);
+		// Teams first (by creation time), then the solo block (by sign-up time).
 		$positions = [
-			strpos($text, '@earlysolo'),
 			strpos($text, 'Первая'),
-			strpos($text, '@latesolo'),
 			strpos($text, 'Вторая'),
+			strpos($text, '🙋 <b>Соло игроки:</b>'),
+			strpos($text, '@earlysolo'),
+			strpos($text, '@latesolo'),
 		];
+		self::assertNotContains(false, $positions, $text);
 		$sorted = $positions;
 		sort($sorted);
 		self::assertSame($sorted, $positions, $text);

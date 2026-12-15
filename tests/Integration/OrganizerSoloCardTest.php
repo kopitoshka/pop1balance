@@ -155,8 +155,10 @@ class OrganizerSoloCardTest extends IntegrationTestCase {
 		$this->pressAs($this->owner, 'osolodel:' . $t->id . ':' . $main_solo->id, $list_id);
 		$confirm = $this->lastMessage();
 		self::assertSame('Удалить @mainsolo из турнира «Субботний кубок»?', $confirm['text']);
-		self::assertSame(['Да, удалить | Отмена'], $this->textsOf($confirm));
-		self::assertSame('osolo:' . $t->id . ':' . $main_solo->id, $this->keyboardOf($confirm)[0][1]['callback_data']);
+		self::assertSame(['🔕 Не оповещать игрока', 'Да, удалить | Отмена'], $this->textsOf($confirm), 'notify is off by default');
+		self::assertSame('osolodel:' . $t->id . ':' . $main_solo->id . ':1', $this->keyboardOf($confirm)[0][0]['callback_data']);
+		self::assertSame('osoloyes:' . $t->id . ':' . $main_solo->id . ':0', $this->keyboardOf($confirm)[1][0]['callback_data']);
+		self::assertSame('osolo:' . $t->id . ':' . $main_solo->id, $this->keyboardOf($confirm)[1][1]['callback_data']);
 
 		// Cancel returns to the card.
 		$this->http->reset();
@@ -165,7 +167,7 @@ class OrganizerSoloCardTest extends IntegrationTestCase {
 		self::assertNotNull($this->app->solo_repo->find($t->id, $main_solo->id));
 
 		$this->http->reset();
-		$this->pressAs($this->owner, 'osoloyes:' . $t->id . ':' . $main_solo->id, $list_id);
+		$this->pressAs($this->owner, 'osoloyes:' . $t->id . ':' . $main_solo->id . ':1', $list_id);
 		self::assertNull($this->app->solo_repo->find($t->id, $main_solo->id), 'removed');
 		self::assertSame('main', $this->app->tournaments->lineup($t->id)->placementOf($reserve_solo->id), 'запас player moved up');
 
@@ -182,6 +184,74 @@ class OrganizerSoloCardTest extends IntegrationTestCase {
 		self::assertCount(1, $dms);
 		self::assertSame('Организатор убрал тебя из турнира «Субботний кубок».', $dms[0]['text']);
 		self::assertSame('https://t.me/pop1_bot?start=t_' . $t->id, $dms[0]['reply_markup']['inline_keyboard'][0][0]['url']);
+	}
+
+	/**
+		@return list<array<string, mixed>>
+	*/
+	protected function dmsTo(Player $player): array {
+		return array_values(array_filter($this->http->sent('sendMessage'), fn (array $r): bool => $r['chat_id'] === $this->tgIdOf($player)));
+	}
+
+	public function testDefaultRemovalDoesNotNotifyThePlayer(): void {
+		$t = $this->openTournament(3);
+		$solo = $this->player('quiet');
+		$this->app->players->markDmStarted($solo->id, $this->clock->now());
+		$this->app->teams->joinSolo($t->id, $solo->id);
+		$this->openList($t->id);
+		$this->http->reset();
+		$this->pressAs($this->owner, 'osoloyes:' . $t->id . ':' . $solo->id . ':0', $this->tracked()['message_id']);
+		self::assertNull($this->app->solo_repo->find($t->id, $solo->id));
+		self::assertSame([], $this->dmsTo($solo));
+	}
+
+	public function testToggleOnNotifiesThePlayer(): void {
+		$t = $this->openTournament(3);
+		$solo = $this->player('told');
+		$this->app->players->markDmStarted($solo->id, $this->clock->now());
+		$this->app->teams->joinSolo($t->id, $solo->id);
+		$this->openList($t->id);
+		$list_id = $this->tracked()['message_id'];
+
+		$this->http->reset();
+		$this->pressAs($this->owner, 'osolodel:' . $t->id . ':' . $solo->id . ':1', $list_id);
+		$confirm = $this->lastMessage();
+		self::assertSame(['🔔 Оповестить игрока', 'Да, удалить | Отмена'], $this->textsOf($confirm));
+		self::assertSame('osolodel:' . $t->id . ':' . $solo->id . ':0', $this->keyboardOf($confirm)[0][0]['callback_data'], 'toggle switches back off');
+		self::assertSame('osoloyes:' . $t->id . ':' . $solo->id . ':1', $this->keyboardOf($confirm)[1][0]['callback_data']);
+
+		// Toggle back off and on again.
+		$this->pressAs($this->owner, 'osolodel:' . $t->id . ':' . $solo->id . ':0', $list_id);
+		self::assertSame('🔕 Не оповещать игрока', $this->textsOf($this->lastMessage())[0]);
+		$this->pressAs($this->owner, 'osolodel:' . $t->id . ':' . $solo->id . ':1', $list_id);
+
+		$this->http->reset();
+		$this->pressAs($this->owner, 'osoloyes:' . $t->id . ':' . $solo->id . ':1', $list_id);
+		self::assertNull($this->app->solo_repo->find($t->id, $solo->id));
+		$dms = $this->dmsTo($solo);
+		self::assertCount(1, $dms);
+		self::assertSame('Организатор убрал тебя из турнира «Субботний кубок».', $dms[0]['text']);
+	}
+
+	public function testPlayerWithoutTelegramAccountHasNoToggle(): void {
+		$t = $this->openTournament(3);
+		$offline = $this->insertPlaceholder('offline_solo');
+		$this->db->run(
+			'INSERT INTO solo_players (tournament_id, player_id, created_at) VALUES (:t, :p, :c)',
+			['t' => $t->id, 'p' => $offline->id, 'c' => '2026-11-09 12:00:00'],
+		);
+		$this->openList($t->id);
+		$list_id = $this->tracked()['message_id'];
+		$this->http->reset();
+		$this->pressAs($this->owner, 'osolodel:' . $t->id . ':' . $offline->id, $list_id);
+		$confirm = $this->lastMessage();
+		self::assertSame('Удалить @offline_solo из турнира «Субботний кубок»?', $confirm['text']);
+		self::assertSame(['Да, удалить | Отмена'], $this->textsOf($confirm));
+
+		$this->http->reset();
+		$this->pressAs($this->owner, 'osoloyes:' . $t->id . ':' . $offline->id . ':1', $list_id);
+		self::assertNull($this->app->solo_repo->find($t->id, $offline->id));
+		self::assertSame([], $this->http->sent('sendMessage'), 'no DM is attempted');
 	}
 
 	public function testNoDmWhenThePlayerCannotReceiveIt(): void {
