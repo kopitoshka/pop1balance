@@ -187,11 +187,51 @@ class OrganizerTeams {
 			}
 		}
 
+		foreach ($this->totalsLines($t, $lineup, $teams === []) as $i => $line) {
+			if ($i === 0) {
+				$lines[] = '';
+			}
+			$lines[] = $line;
+		}
 		if ($note !== null) {
 			$lines[] = '';
 			$lines[] = Html::e($note);
 		}
 		return ['text' => implode("\n", $lines), 'teams' => $buttons];
+	}
+
+	/**
+		Totals under the list, from the same lineup that decides «в сетке», «запас» and the counts above:
+		 - full / not full teams: all teams of the tournament, запас teams included (they are full);
+		   left out when team_size is 1;
+		 - «Записано игроков: N из M»: N = players in the main lineup (main teams + main solo), the
+		   capacity count of the bot; teams still forming do not take places and are not counted;
+		 - «Запасных игроков»: members of reserve teams + reserve solo players.
+		Empty when the tournament has no teams and no solo players.
+
+		@return list<string>
+	*/
+	protected function totalsLines(Tournament $t, Lineup $lineup, bool $no_teams): array {
+		if ($no_teams && $lineup->main_solo === [] && $lineup->reserve_solo === []) {
+			return [];
+		}
+		$lines = [];
+		if ($t->team_size > 1) {
+			$full = 0;
+			$not_full = 0;
+			foreach ($this->team_repo->listByTournament($t->id) as $team) {
+				if ($this->teams->get($team->id)->size() >= $t->team_size) {
+					$full++;
+				} else {
+					$not_full++;
+				}
+			}
+			$lines[] = 'Записано полных команд: ' . $full;
+			$lines[] = 'Записано неполных команд: ' . $not_full;
+		}
+		$lines[] = sprintf('Записано игроков: %d из %d', $lineup->occupied(), $t->max_players);
+		$lines[] = 'Запасных игроков: ' . $lineup->reserveCount();
+		return $lines;
 	}
 
 	/**

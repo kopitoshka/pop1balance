@@ -1,0 +1,96 @@
+<?php
+
+declare(strict_types=1);
+
+namespace P1Bot\Tests\Integration;
+
+use P1Bot\Tests\Support\IntegrationTestCase;
+
+/**
+	Totals footer of the organizer list «👥 Команды».
+*/
+class OrganizerTeamsTotalsTest extends IntegrationTestCase {
+
+	/**
+		@return array{0: string, 1: list<string>} last message text and its button texts
+	*/
+	protected function openList(int $tournament_id): array {
+		$this->http->reset();
+		$this->dispatch($this->press($this->owner, 'oteams:' . $tournament_id));
+		$sent = $this->http->sent('sendMessage');
+		$last = end($sent);
+		$buttons = [];
+		foreach ($last['reply_markup']['inline_keyboard'] ?? [] as $row) {
+			foreach ($row as $button) {
+				$buttons[] = $button['text'];
+			}
+		}
+		return [(string) $last['text'], $buttons];
+	}
+
+	protected static function footer(string $text): string {
+		$parts = explode("\n\n", $text);
+		return (string) end($parts);
+	}
+
+	public function testFooterCountsFullAndNotFullTeamsMainAndReservePlayers(): void {
+		// 2 places per team, 4 places in all: two full teams fit, the third full team is in запас.
+		$t = $this->openTournament(2, '3,3', 4);
+		$this->app->teams->createTeam($t->id, $this->player('cap1')->id, 'Первая', [$this->player('m1')->id]);
+		$this->app->teams->createTeam($t->id, $this->player('cap2')->id, 'Вторая', [$this->player('m2')->id]);
+		$this->app->teams->createTeam($t->id, $this->player('cap3')->id, 'Третья', [$this->player('m3')->id]);
+		$this->app->teams->createTeam($t->id, $this->player('cap4')->id, 'Неполная');
+		$this->app->teams->joinSolo($t->id, $this->player('solo')->id);
+
+		[$text, $buttons] = $this->openList($t->id);
+		self::assertStringContainsString('Третья · запас', $text);
+		self::assertSame(
+			"Записано полных команд: 3\nЗаписано неполных команд: 1\nЗаписано игроков: 4 из 4\nЗапасных игроков: 3",
+			self::footer($text),
+			$text,
+		);
+		self::assertCount(4, $buttons, 'buttons are still one per team');
+	}
+
+	public function testFormingTeamMembersAreNotCountedAsSignedUpPlayers(): void {
+		$t = $this->openTournament(3, '3,3,3', 12);
+		$this->app->teams->createTeam($t->id, $this->player('cap')->id, 'Секта', [$this->player('mate')->id]);
+		$this->app->teams->joinSolo($t->id, $this->player('solo')->id);
+		[$text] = $this->openList($t->id);
+		self::assertSame(
+			"Записано полных команд: 0\nЗаписано неполных команд: 1\nЗаписано игроков: 1 из 12\nЗапасных игроков: 0",
+			self::footer($text),
+			$text,
+		);
+	}
+
+	public function testOnePlayerTeamsHideTheTeamCounters(): void {
+		$t = $this->openTournament(1, '3', 8);
+		$this->app->teams->joinSolo($t->id, $this->player('a')->id);
+		$this->app->teams->joinSolo($t->id, $this->player('b')->id);
+		[$text] = $this->openList($t->id);
+		self::assertStringNotContainsString('команд:', $text);
+		self::assertSame("Записано игроков: 2 из 8\nЗапасных игроков: 0", self::footer($text), $text);
+	}
+
+	public function testNoFooterWhenNobodySignedUp(): void {
+		$t = $this->openTournament(2, '3,3', 20);
+		[$text] = $this->openList($t->id);
+		self::assertStringContainsString('Пока нет ни одной команды.', $text);
+		self::assertStringNotContainsString('Записано', $text);
+	}
+
+	public function testAutoUpdateIncludesTheFooter(): void {
+		$t = $this->openTournament(2, '3,3', 20);
+		$this->openList($t->id);
+		$solo = $this->player('solo');
+		$this->http->reset();
+		$this->dispatch($this->press($solo, 'psolo:' . $t->id));
+		$edits = array_values(array_filter($this->http->sent('editMessageText'), fn (array $r): bool => $r['chat_id'] === self::OWNER_TG_ID));
+		self::assertCount(1, $edits, 'a solo sign-up changes only the footer, and the list is still edited');
+		self::assertSame(
+			"Записано полных команд: 0\nЗаписано неполных команд: 0\nЗаписано игроков: 1 из 20\nЗапасных игроков: 0",
+			self::footer((string) $edits[0]['text']),
+		);
+	}
+}
