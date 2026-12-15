@@ -13,6 +13,7 @@ use P1Bot\Domain\Model\TeamEntry;
 use P1Bot\Domain\Model\TeamMember;
 use P1Bot\Domain\Model\Tournament;
 use P1Bot\Repository\PlayerRepository;
+use P1Bot\Repository\SignupRepository;
 use P1Bot\Repository\SoloPlayerRepository;
 use P1Bot\Repository\TeamRepository;
 use P1Bot\Repository\TournamentRepository;
@@ -46,6 +47,7 @@ class TeamService {
 		protected Database $db,
 		protected Clock $clock,
 		protected int $registration_close_minutes = 20,
+		protected ?SignupRepository $signups = null,
 	) {
 	}
 
@@ -99,10 +101,16 @@ class TeamService {
 			$this->assertWithinLimit($tournament, Levels::teamPoints(array_values($levels)), $breakdown);
 
 			$this->lockTournament($tournament->id);
+			$captain_was_solo = $this->solos->find($tournament->id, $captain_id) !== null;
 			$team = $this->teams->create($tournament->id, $captain_id, $name, $this->clock->now(), $this->firstFreeLetter($tournament->id));
 			foreach (array_keys($levels) as $player_id) {
 				$this->solos->remove($tournament->id, $player_id);
 				$this->teams->addMember($team, $player_id, $this->clock->now());
+			}
+			if ($captain_was_solo) {
+				$this->signups?->remember($tournament->id, $captain_id, $this->clock->now());
+			} else {
+				$this->signups?->restart($tournament->id, $captain_id, $this->clock->now());
 			}
 			$this->syncStatus($team, $tournament);
 			return $this->get($team->id);
@@ -477,6 +485,8 @@ class TeamService {
 				throw new ValidationError('Ты уже записан соло на этот турнир.');
 			}
 			$this->solos->add($tournament->id, $player_id, $this->clock->now());
+			// Not registered before this call, so this is a fresh sign-up.
+			$this->signups?->restart($tournament->id, $player_id, $this->clock->now());
 		});
 	}
 

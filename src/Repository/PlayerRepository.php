@@ -897,6 +897,18 @@ class PlayerRepository {
 		$this->db->run('DELETE FROM balance_ratings WHERE player_id = :from', ['from' => $from_id]);
 		$this->db->run('UPDATE team_members SET player_id = :into WHERE player_id = :from', $ids);
 		$this->db->run('UPDATE solo_players SET player_id = :into WHERE player_id = :from', $ids);
+		// Sign-up times: the survivor's own time wins where both have one.
+		$survivor_tournaments = $this->db->fetchAll(
+			'SELECT tournament_id FROM tournament_signups WHERE player_id = :into',
+			['into' => $into_id],
+		);
+		foreach ($survivor_tournaments as $row) {
+			$this->db->run(
+				'DELETE FROM tournament_signups WHERE player_id = :from AND tournament_id = :t',
+				['from' => $from_id, 't' => $row['tournament_id']],
+			);
+		}
+		$this->db->run('UPDATE tournament_signups SET player_id = :into WHERE player_id = :from', $ids);
 		$this->db->run('UPDATE teams SET captain_id = :into WHERE captain_id = :from', $ids);
 		$this->db->run('UPDATE tournaments SET organizer_id = :into WHERE organizer_id = :from', $ids);
 		$this->db->run('UPDATE balances SET owner_id = :into WHERE owner_id = :from', $ids);

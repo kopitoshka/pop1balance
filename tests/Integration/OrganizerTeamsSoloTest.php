@@ -42,11 +42,11 @@ class OrganizerTeamsSoloTest extends IntegrationTestCase {
 		$this->app->teams->joinSolo($t->id, $solo2->id);
 
 		[$text, $buttons] = $this->openList($t->id);
-		self::assertStringContainsString("\n\n🙋 <b>Ищут команду:</b>\n", $text);
-		self::assertStringContainsString('@soloone', $text);
+		self::assertStringNotContainsString('Ищут команду', $text, 'the separate solo block is gone in the merged list');
+		self::assertStringContainsString('🙋 <a href="https://t.me/soloone">@soloone</a> · ', $text);
 		self::assertStringContainsString('@solotwo', $text);
 		self::assertStringNotContainsString('запас', $text);
-		self::assertGreaterThan(strpos($text, 'Секта'), strpos($text, 'Ищут команду'), 'solo block comes after the teams');
+		self::assertLessThan(strpos($text, '@soloone'), strpos($text, 'Секта'), 'the forming team was started before the solo players signed up');
 		self::assertSame($buttons_before, $buttons, 'the action buttons do not change');
 		self::assertStringStartsWith('A. 🛡 Секта', $buttons[0]);
 		self::assertCount(1, $buttons, 'without the Mini App the list has only the team button');
@@ -76,8 +76,7 @@ class OrganizerTeamsSoloTest extends IntegrationTestCase {
 		$this->app->teams->joinSolo($t->id, $a->id);
 		$this->app->teams->joinSolo($t->id, $b->id);
 		[$text] = $this->openList($t->id);
-		self::assertStringContainsString("🙋 <b>Ищут команду:</b>\n", $text);
-		self::assertMatchesRegularExpression('/>@firstsolo<\/a>\n.*@secondsolo<\/a> · запас/u', $text);
+		self::assertMatchesRegularExpression('/>@firstsolo<\/a> · \d\d\.\d\d \d\d:\d\d\n\n🙋 .*@secondsolo<\/a> · запас · /u', $text);
 		self::assertStringNotContainsString('@firstsolo · запас', $text);
 	}
 
@@ -86,8 +85,7 @@ class OrganizerTeamsSoloTest extends IntegrationTestCase {
 		$this->app->teams->joinSolo($t->id, $this->player('loner')->id);
 		[$text, $buttons] = $this->openList($t->id);
 		self::assertStringContainsString('Пока нет ни одной команды.', $text);
-		self::assertStringContainsString("🙋 <b>Ищут команду:</b>\n", $text);
-		self::assertStringContainsString('@loner', $text);
+		self::assertStringContainsString('🙋 <a href="https://t.me/loner">@loner</a> · ', $text);
 		self::assertSame([], $buttons, 'no team buttons, and no button was added for solo players');
 	}
 
@@ -95,7 +93,7 @@ class OrganizerTeamsSoloTest extends IntegrationTestCase {
 		$t = $this->openTournament(1, '3');
 		$this->app->teams->joinSolo($t->id, $this->player('loner')->id);
 		[$text] = $this->openList($t->id);
-		self::assertStringContainsString('🙋 <b>Соло:</b>', $text);
+		self::assertStringContainsString('🙋 <a href="https://t.me/loner">@loner</a>', $text);
 		self::assertStringNotContainsString('Ищут команду', $text);
 	}
 

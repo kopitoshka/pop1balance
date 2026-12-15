@@ -56,6 +56,7 @@ use P1Bot\Repository\GroupNoticeRepository;
 use P1Bot\Repository\ConversationRepository;
 use P1Bot\Repository\PendingActionRepository;
 use P1Bot\Repository\PlayerRepository;
+use P1Bot\Repository\SignupRepository;
 use P1Bot\Repository\SoloPlayerRepository;
 use P1Bot\Repository\TeamRepository;
 use P1Bot\Repository\TournamentAnnouncementRepository;
@@ -86,6 +87,7 @@ class Bootstrap {
 	public TournamentRepository $tournament_repo;
 	public TeamRepository $team_repo;
 	public SoloPlayerRepository $solo_repo;
+	public SignupRepository $signup_repo;
 	public ConversationRepository $conversations;
 
 	public AccessPolicy $access;
@@ -157,6 +159,7 @@ class Bootstrap {
 		$this->tournament_repo = new TournamentRepository($db);
 		$this->team_repo = new TeamRepository($db);
 		$this->solo_repo = new SoloPlayerRepository($db);
+		$this->signup_repo = new SignupRepository($db);
 		$this->conversations = new ConversationRepository($db);
 
 		$owner_tg_id = (int) ($config['owner_tg_id'] ?? 0);
@@ -189,6 +192,7 @@ class Bootstrap {
 			$db,
 			$clock,
 			$registration_close_minutes,
+			$this->signup_repo,
 		);
 
 		$token = (string) ($config['telegram']['token'] ?? '');

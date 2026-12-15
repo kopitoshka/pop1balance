@@ -114,6 +114,13 @@ CREATE TABLE solo_players (
 	PRIMARY KEY (tournament_id, player_id)
 );
 
+CREATE TABLE tournament_signups (
+	tournament_id   INTEGER NOT NULL REFERENCES tournaments(id) ON DELETE CASCADE,
+	player_id       INTEGER NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+	signed_up_at    TEXT NOT NULL,
+	PRIMARY KEY (tournament_id, player_id)
+);
+
 CREATE TABLE conversations (
 	id              INTEGER PRIMARY KEY AUTOINCREMENT,
 	chat_id         INTEGER NOT NULL REFERENCES chats(id) ON DELETE CASCADE,
