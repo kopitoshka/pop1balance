@@ -457,8 +457,8 @@ class OrganizerTeams {
 	}
 
 	/**
-		Confirmation of solo removal. The admin chooses whether to tell the player: a toggle,
-		off by default, whose state is carried in callback_data. No toggle for a player without a
+		Confirmation of solo removal. The admin chooses whether to tell the player: a checkbox,
+		off by default, whose state is carried in callback_data. No checkbox for a player without a
 		linked Telegram account, who cannot get a DM.
 	*/
 	public function showSoloRemoveConfirm(
@@ -482,7 +482,7 @@ class OrganizerTeams {
 		$rows = [];
 		if ($linked) {
 			$rows[] = [[
-				'text' => $notify ? '🔔 Оповестить игрока' : '🔕 Не оповещать игрока',
+				'text' => $notify ? '☑️ Оповестить игрока' : '⬜ Оповестить игрока',
 				'callback_data' => 'osolodel:' . $t->id . ':' . $player_id . ':' . ($notify ? '0' : '1'),
 			]];
 		}
