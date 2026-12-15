@@ -207,7 +207,7 @@ class OrganizerTeams {
 		   left out when team_size is 1;
 		 - «Записано игроков: N из M»: N = everyone signed up or added: members of all teams (full,
 		   not full, запас) + all solo players (main and запас). N may be above M;
-		 - «Запасных игроков»: members of reserve teams + reserve solo players.
+		 - «Соло игроков»: all solo players, main and запас.
 		Empty when the tournament has no teams and no solo players.
 
 		@return list<string>
@@ -231,7 +231,7 @@ class OrganizerTeams {
 			$lines[] = 'Записано неполных команд: ' . $not_full;
 		}
 		$lines[] = sprintf('Записано игроков: %d из %d', $this->signedUpPlayers($t, $lineup), $t->max_players);
-		$lines[] = 'Запасных игроков: ' . $lineup->reserveCount();
+		$lines[] = 'Соло игроков: ' . (count($lineup->main_solo) + count($lineup->reserve_solo));
 		return $lines;
 	}
 

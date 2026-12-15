@@ -45,7 +45,7 @@ class OrganizerTeamsTotalsTest extends IntegrationTestCase {
 		[$text, $buttons] = $this->openList($t->id);
 		self::assertStringContainsString('Третья · запас', $text);
 		self::assertSame(
-			"Записано полных команд: 3\nЗаписано неполных команд: 1\nЗаписано игроков: 8 из 4\nЗапасных игроков: 3",
+			"Записано полных команд: 3\nЗаписано неполных команд: 1\nЗаписано игроков: 8 из 4\nСоло игроков: 1",
 			self::footer($text),
 			$text,
 		);
@@ -58,7 +58,7 @@ class OrganizerTeamsTotalsTest extends IntegrationTestCase {
 		$this->app->teams->joinSolo($t->id, $this->player('solo')->id);
 		[$text] = $this->openList($t->id);
 		self::assertSame(
-			"Записано полных команд: 0\nЗаписано неполных команд: 1\nЗаписано игроков: 3 из 12\nЗапасных игроков: 0",
+			"Записано полных команд: 0\nЗаписано неполных команд: 1\nЗаписано игроков: 3 из 12\nСоло игроков: 1",
 			self::footer($text),
 			$text,
 		);
@@ -70,7 +70,7 @@ class OrganizerTeamsTotalsTest extends IntegrationTestCase {
 		$this->app->teams->joinSolo($t->id, $this->player('b')->id);
 		[$text] = $this->openList($t->id);
 		self::assertStringNotContainsString('команд:', $text);
-		self::assertSame("Записано игроков: 2 из 8\nЗапасных игроков: 0", self::footer($text), $text);
+		self::assertSame("Записано игроков: 2 из 8\nСоло игроков: 2", self::footer($text), $text);
 	}
 
 	public function testNoFooterWhenNobodySignedUp(): void {
@@ -89,7 +89,7 @@ class OrganizerTeamsTotalsTest extends IntegrationTestCase {
 		$edits = array_values(array_filter($this->http->sent('editMessageText'), fn (array $r): bool => $r['chat_id'] === self::OWNER_TG_ID));
 		self::assertCount(1, $edits, 'a solo sign-up changes only the footer, and the list is still edited');
 		self::assertSame(
-			"Записано полных команд: 0\nЗаписано неполных команд: 0\nЗаписано игроков: 1 из 20\nЗапасных игроков: 0",
+			"Записано полных команд: 0\nЗаписано неполных команд: 0\nЗаписано игроков: 1 из 20\nСоло игроков: 1",
 			self::footer((string) $edits[0]['text']),
 		);
 	}
@@ -103,6 +103,21 @@ class OrganizerTeamsTotalsTest extends IntegrationTestCase {
 		$this->app->teams->joinSolo($t->id, $this->player('solo')->id);
 		[$text] = $this->openList($t->id);
 		self::assertStringContainsString('Запасная · запас', $text);
-		self::assertStringContainsString("Записано игроков: 9 из 3\nЗапасных игроков: 4", $text, $text);
+		self::assertStringContainsString("Записано игроков: 9 из 3\nСоло игроков: 1", $text, $text);
+	}
+
+	public function testReserveLineIsGoneAndSoloLineCountsMainAndReserveSolo(): void {
+		$t = $this->openTournament(2, '3,3', 2);
+		$this->app->teams->createTeam($t->id, $this->player('cap')->id, 'Пара', [$this->player('mate')->id]);
+		$this->app->teams->joinSolo($t->id, $this->player('s1')->id);
+		$this->app->teams->joinSolo($t->id, $this->player('s2')->id);
+		[$text] = $this->openList($t->id);
+		self::assertStringContainsString('@s1</a>', $text);
+		self::assertStringNotContainsString('Запасных игроков', $text);
+		self::assertSame(
+			"Записано полных команд: 1\nЗаписано неполных команд: 0\nЗаписано игроков: 4 из 2\nСоло игроков: 2",
+			self::footer($text),
+			$text,
+		);
 	}
 }
