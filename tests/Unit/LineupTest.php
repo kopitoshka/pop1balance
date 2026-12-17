@@ -78,12 +78,12 @@ class LineupTest extends TestCase {
 		self::assertSame(2, $lineup->reservePosition($third->player_id));
 	}
 
-	public function testFormingTeamsTakeNoPlaceAndAreNotReserve(): void {
-		$forming = $this->team(9, 2, TeamStatus::FORMING);
-		$lineup = Lineup::compute(2, [], [$this->solo()], [$forming]);
-		self::assertCount(1, $lineup->main_solo);
-		self::assertSame('forming', $lineup->placementOf($forming->members[0]->player_id));
-		self::assertSame('занято 1/2, запас 0', $lineup->summary());
+	public function testNotFullTeamTakesPlacesLikeAnyTeam(): void {
+		$small = $this->team(9, 1, TeamStatus::FORMING);
+		$lineup = Lineup::compute(2, [$small], [$this->solo()]);
+		self::assertSame('main', $lineup->placementOf($small->members[0]->player_id));
+		self::assertSame('main', $lineup->placementOf($lineup->main_solo[0]->player_id));
+		self::assertSame('занято 2/2, запас 0', $lineup->summary());
 	}
 
 	public function testEmptyTournament(): void {
@@ -97,11 +97,11 @@ class LineupTest extends TestCase {
 		$reserve = $this->team(2, 2);
 		$forming = $this->team(3, 1, TeamStatus::FORMING);
 		$solo = $this->solo();
-		$lineup = Lineup::compute(2, [$main, $reserve], [$solo], [$forming]);
+		$lineup = Lineup::compute(2, [$main, $reserve, $forming], [$solo]);
 
 		self::assertSame('main', $lineup->placementOf($main->members[0]->player_id));
 		self::assertSame('reserve', $lineup->placementOf($reserve->members[1]->player_id));
-		self::assertSame('forming', $lineup->placementOf($forming->members[0]->player_id));
+		self::assertSame('reserve', $lineup->placementOf($forming->members[0]->player_id));
 		self::assertSame('reserve', $lineup->placementOf($solo->player_id));
 		self::assertNull($lineup->placementOf(9999));
 	}

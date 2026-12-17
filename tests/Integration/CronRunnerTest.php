@@ -23,8 +23,8 @@ class CronRunnerTest extends IntegrationTestCase {
 		$this->clock->advance('+5 days +3 hours +1 minute'); // 15:01 UTC = 59 min before start
 		self::assertSame(1, $cron->run()['reminders']);
 		$reminder = $this->http->sent('sendMessage')[0];
-		self::assertStringContainsString('Через час стартует турнир <b>Субботний кубок</b>!', $reminder['text']);
-		self::assertStringContainsString('🎟 Занято 3/24', $reminder['text']);
+		self::assertStringContainsString('Через 59 минут стартует турнир <b>Субботний кубок</b>!', $reminder['text']);
+		self::assertStringContainsString('<b>Wolves</b>', $reminder['text']);
 		self::assertSame(
 			[['text' => '💬 Записаться / вопросы в личке', 'url' => 'https://t.me/pop1_bot?start=t_' . $t->id]],
 			$reminder['reply_markup']['inline_keyboard'][0],

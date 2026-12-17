@@ -16,12 +16,12 @@ use P1Bot\Support\RuPlural;
 use P1Bot\Support\TeamLetters;
 
 /**
-	Tournament block (HTML): header with icons + teams, solo players, reserve and forming teams.
+	Tournament block (HTML): header with icons + teams, solo players and reserve.
 	One rendering for the announcement, /tournaments, /tournaments N and the AI list. Each team is two lines:
 	letter, name, strength as «lvl.N», and «⚠️ выше уровня» when over the limit; then the players,
 	captain first with a crown. The main teams sit in one <blockquote>, separated by an empty line,
 	without a «Команды» header. When the message lists more than one tournament the quote is
-	<blockquote expandable>. Forming teams still show «собирается N/SIZE». Individual player
+	<blockquote expandable>. Individual player
 	levels are never shown.
 */
 class AnnouncementView {
@@ -190,7 +190,7 @@ class AnnouncementView {
 	}
 
 	/**
-		Main, solo, reserve and forming lists.
+		Main, solo and reserve lists.
 	*/
 	public function lineupText(Lineup $lineup, Tournament $t): string {
 		return $this->join($this->sections($lineup, $t), false);
@@ -305,13 +305,6 @@ class AnnouncementView {
 			}
 			$sections[] = ['kind' => 'plain', 'lines' => $reserve];
 		}
-		if ($lineup->forming_teams !== []) {
-			$forming = ['🧩 <b>Собираются:</b>'];
-			foreach (Lineup::sortByLetter($lineup->forming_teams) as $e) {
-				$forming[] = $this->teamBlock($e, $t, 'собирается ' . count($e->members) . '/' . $t->team_size);
-			}
-			$sections[] = ['kind' => 'plain', 'lines' => $forming];
-		}
 		return $sections;
 	}
 
@@ -331,7 +324,7 @@ class AnnouncementView {
 		$points = $this->pointsOf($entry);
 		$limit = $t->hasLevelLimit() ? $t->max_points : null;
 		$over = $limit !== null && $points > $limit;
-		$name = $entry->team->isRegistered() ? Html::b($entry->team->name) : Html::e($entry->team->name);
+		$name = Html::b($entry->team->name);
 		$bits = [TeamLetters::stored($entry->team->letter) . $name];
 		if ($status !== '') {
 			$bits[] = Html::e($status);

@@ -51,7 +51,7 @@ class TeamCards {
 			'👥 %d/%d · статус: %s',
 			$entry->size(),
 			$t->team_size,
-			$entry->team->isRegistered() ? 'записана' : 'собирается',
+			$this->tournaments->lineup($t->id)->placementOf($entry->team->captain_id) === 'reserve' ? 'запас' : 'записана',
 		);
 		if ($t->hasLevelLimit()) {
 			$points = $this->teams->pointsOf($entry);

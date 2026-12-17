@@ -459,7 +459,7 @@ the AI prompt and tool descriptions never mention rating scales. Only the owner 
 tournament's scale; everyone else gets «Уровни игроков меняет только главный админ.» / «Это доступно только главному
 админу.», and tournaments created by others always use the owner's default scale. The scale tables and columns stay
 (see `AccessPolicy::LEVELS_OWNER_ONLY`), so this can be switched back on later.
-- `/tournaments` — pretty list of active tournaments with teams (👑 captain), solo players, reserve and forming teams
+- `/tournaments` — pretty list of active tournaments with teams (👑 captain), solo players and reserve
   (in private also your own drafts; all drafts for the owner); `/history` — last 10 finished/cancelled (private only;
   compact, № = id); `/tournaments N` — full lineup of one tournament (works for finished too; `/info` is a silent alias);
   `/help` — commands; `/help_level` — how levels and team strength are counted. The command menu no longer lists `/start` or `/info`.
@@ -483,7 +483,7 @@ Inline buttons also use that id, so old buttons stay correct.
 
 `/tournaments`, `/tournaments N`, announcements and the AI list share one renderer (`View\AnnouncementView`):
 🏆 title · №N, 🗓 date ⏰ time МСК, 👤 organizer, ⚖️ level, 👥 team size, status, 🎟 occupied/reserve, then
-🛡 teams (👑 captain), 🙋 solo players, ⏳ reserve, 🧩 forming teams. Player levels are never shown.
+🛡 teams (👑 captain), 🙋 solo players, ⏳ reserve. Player levels are never shown.
 
 ### Room code (PBPO-7)
 
@@ -501,7 +501,7 @@ solo players the organizer marked «Запасной» (checkbox in the solo pop
 `solo_players.is_reserve`, migration 029) are always запас and take no place; full teams in
 registration order take places — a team whose turn comes while at least one place is left plays as
 a whole, even if the main lineup then goes above the limit, and the teams after that are запас;
-the other solo players fill the places that are left in sign-up order; forming teams take no place.
+the other solo players fill the places that are left in sign-up order. Teams that are not full take part like any other team, in creation order.
 Messages stay under Telegram's 4096 characters: the list is split into several messages, a too long
 tournament block is cut with «…и ещё N строк. Полный состав: /tournaments N», `/tournaments N` sends the full lineup in parts.
 When the AI calls `list_tournaments`, the bot sends this block itself and the model only adds a short phrase.

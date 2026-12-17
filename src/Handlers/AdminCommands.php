@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace P1Bot\Handlers;
 
+use P1Bot\Telegram\GroupDeletionApi;
 use DateInterval;
 use P1Bot\App\Announcer;
 use P1Bot\App\CreateAccess;
@@ -149,6 +150,24 @@ class AdminCommands {
 	}
 
 	public function handle(Context $ctx, string $command, string $args): void {
+		[$only_id] = self::splitId($args);
+		if (
+			in_array($command, ['tournaments', 'info'], true)
+			&& $only_id === null
+			&& !$ctx->isPrivate()
+			&& $this->api instanceof GroupDeletionApi
+		) {
+			// The list of tournaments stays in the group: it is not auto-deleted (all its parts,
+			// including the last one sent below and «Сейчас активных турниров нет.»).
+			$this->api->keep(function () use ($ctx, $command, $args): void {
+				$this->handleCommand($ctx, $command, $args);
+			});
+			return;
+		}
+		$this->handleCommand($ctx, $command, $args);
+	}
+
+	protected function handleCommand(Context $ctx, string $command, string $args): void {
 		try {
 			if (in_array($command, self::OWNER, true) && !$ctx->is_super) {
 				throw new PermissionDenied(AccessPolicy::OWNER_ONLY);

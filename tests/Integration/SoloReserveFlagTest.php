@@ -128,15 +128,15 @@ class SoloReserveFlagTest extends IntegrationTestCase {
 		self::assertStringContainsString('@early_solo</a> · запас · ', $this->ownerListText($t));
 	}
 
-	public function testFormingTeamsTakeNoPlaceAndAreNotReserve(): void {
+	public function testNotFullTeamTakesPlacesLikeAnyTeam(): void {
 		$t = $this->openTournament(3, '3,3,3', 3);
 		$this->fillers($t, 2);
 		$cap = $this->player('lonely_cap');
 		$this->app->teams->createTeam($t->id, $cap->id, 'Неполная', [$this->player('only_mate')->id]);
-		self::assertSame('forming', $this->place($t, $cap));
+		self::assertSame('main', $this->place($t, $cap), 'a team that is not full plays like any team');
 		$solo = $this->player('solo_in');
 		$this->app->teams->joinSolo($t->id, $solo->id);
-		self::assertSame('main', $this->place($t, $solo), 'a forming team does not take the place');
+		self::assertSame('reserve', $this->place($t, $solo), 'the team of 2 took the places first');
 	}
 
 	public function testPopupCheckboxSavesAtOnceAndReportsTheStatus(): void {

@@ -143,17 +143,13 @@ class OrganizerTeams {
 		$solo_entries = [];
 		foreach ($teams as $team) {
 			$entry = $this->teams->get($team->id);
-			$place = $lineup->placementOf($team->captain_id) ?? 'forming';
+			$place = $lineup->placementOf($team->captain_id);
 			// A full team in the main lineup shows its count, like a team that is not full yet.
 			$status = $place === 'reserve' ? 'запас' : $entry->size() . '/' . $t->team_size;
 			$points = $this->teams->pointsOf($entry);
 			$limit = $t->hasLevelLimit() ? $t->max_points : null;
 			$over = $limit !== null && $points > $limit;
 			$letter = $team->letter ?? '?';
-			if ($place === 'forming') {
-				// Not full yet: only the count, without the word «собирается».
-				$status = $entry->size() . '/' . $t->team_size;
-			}
 			// The time a team was created, whether or not it is full yet.
 			$when = $team->created_at;
 			$head = sprintf(
@@ -267,17 +263,7 @@ class OrganizerTeams {
 		}
 		$lines = [];
 		if ($t->team_size > 1) {
-			$full = 0;
-			$not_full = 0;
-			foreach ($this->team_repo->listByTournament($t->id) as $team) {
-				if ($this->teams->get($team->id)->size() >= $t->team_size) {
-					$full++;
-				} else {
-					$not_full++;
-				}
-			}
-			$lines[] = 'Записано полных команд: ' . $full;
-			$lines[] = 'Записано неполных команд: ' . $not_full;
+			$lines[] = 'Записано команд: ' . count($this->team_repo->listByTournament($t->id));
 		}
 		$lines[] = sprintf('Записано игроков: %d из %d', $this->signedUpPlayers($t, $lineup), $t->max_players);
 		$lines[] = 'Соло игроков: ' . (count($lineup->main_solo) + count($lineup->reserve_solo));

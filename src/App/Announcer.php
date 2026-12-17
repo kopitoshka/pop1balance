@@ -200,7 +200,7 @@ class Announcer {
 	protected function view(Tournament $t, Lineup $lineup): AnnouncementView {
 		$this->number($t);
 		$ids = [$t->organizer_id];
-		foreach (array_merge($lineup->main_teams, $lineup->reserve_teams, $lineup->forming_teams) as $entry) {
+		foreach (array_merge($lineup->main_teams, $lineup->reserve_teams) as $entry) {
 			foreach ($entry->members as $member) {
 				$ids[] = $member->player_id;
 			}

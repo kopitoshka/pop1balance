@@ -12,12 +12,11 @@ use P1Bot\Domain\Model\TeamEntry;
 
 	The only place that decides who is in the main lineup and who is in запас (reserve):
 	 1. Solo players the organizer marked «Запасной» are always запас and take no place.
-	 2. Registered (full) teams in registered_at order take places. A team whose turn comes while
+	 2. All teams, full or not, in creation (created_at) order take places. A team whose turn comes while
 	    at least one place is left is a participant as a whole, even when it does not fit entirely
 	    (the main lineup may then be above the limit). When the places have run out, the teams that
 	    are left are запас.
 	 3. The other solo players in created_at order fill the places that are left; the rest is запас.
-	 4. Teams that are still forming take no places and are not запас.
 	Teams have priority over solo players.
 */
 class Lineup {
@@ -27,7 +26,7 @@ class Lineup {
 		@param list<TeamEntry>  $reserve_teams
 		@param list<SoloPlayer> $main_solo
 		@param list<SoloPlayer> $reserve_solo
-		@param list<TeamEntry>  $forming_teams teams still assembling, not in the queue
+		@param list<TeamEntry>  $forming_teams always empty (kept so older callers keep working)
 		@param list<int>        $manual_reserve ids of solo players marked «Запасной» by the organizer
 	*/
 	protected function __construct(
@@ -42,7 +41,7 @@ class Lineup {
 	}
 
 	/**
-		@param list<TeamEntry>  $registered_teams already in registered_at order
+		@param list<TeamEntry>  $registered_teams all teams, already in created_at order
 		@param list<SoloPlayer> $solo_players     already in created_at order
 		@param list<TeamEntry>  $forming_teams
 	*/
@@ -54,6 +53,9 @@ class Lineup {
 	): self {
 		$free = $max_players;
 		$main_teams = $reserve_teams = $main_solo = $reserve_solo = $manual_reserve = [];
+		// Older callers may still pass teams separately; they take part like the others.
+		$registered_teams = array_merge($registered_teams, $forming_teams);
+		$forming_teams = [];
 
 		foreach ($registered_teams as $entry) {
 			// Some place is left: the team plays as a whole, even if it takes more than is left.
@@ -115,13 +117,12 @@ class Lineup {
 	}
 
 	/**
-		'main' | 'reserve' | 'forming' | null — where the player is in this tournament.
+		'main' | 'reserve' | null — where the player is in this tournament.
 	*/
 	public function placementOf(int $player_id): ?string {
 		foreach ([
 			'main' => $this->main_teams,
 			'reserve' => $this->reserve_teams,
-			'forming' => $this->forming_teams,
 		] as $place => $teams) {
 			foreach ($teams as $entry) {
 				foreach ($entry->members as $member) {

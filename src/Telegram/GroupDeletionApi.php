@@ -21,6 +21,11 @@ use Throwable;
 class GroupDeletionApi implements TelegramApi {
 	protected int $depth = 0;
 
+	/**
+		Nesting of keep() sections: sends inside them are not queued.
+	*/
+	protected int $kept = 0;
+
 	public function __construct(
 		protected TelegramApi $api,
 		protected GroupDeletionRepository $queue,
@@ -43,6 +48,19 @@ class GroupDeletionApi implements TelegramApi {
 		}
 	}
 
+	/**
+		Runs $send without queueing what it sends to groups: messages that must stay
+		(the tournament list in a group).
+	*/
+	public function keep(callable $send): mixed {
+		$this->kept++;
+		try {
+			return $send();
+		} finally {
+			$this->kept--;
+		}
+	}
+
 	public function end(): void {
 		if ($this->depth > 0) {
 			$this->depth--;
@@ -55,7 +73,7 @@ class GroupDeletionApi implements TelegramApi {
 
 	public function sendMessage(int $chat_id, string $text, ?int $reply_to_message_id = null, array $options = []): int {
 		$message_id = $this->api->sendMessage($chat_id, $text, $reply_to_message_id, $options);
-		if ($this->depth > 0 && $chat_id < 0 && $message_id > 0) {
+		if ($this->depth > 0 && $this->kept === 0 && $chat_id < 0 && $message_id > 0) {
 			try {
 				$now = $this->clock->now();
 				$this->queue->queue($chat_id, $message_id, $now->modify('+' . $this->seconds . ' seconds'), $now);

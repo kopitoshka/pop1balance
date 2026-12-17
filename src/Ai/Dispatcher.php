@@ -282,7 +282,7 @@ class Dispatcher {
 
 	protected function placementLabel(Tournament $t, int $player_id): string {
 		$placement = $this->tournaments->lineup($t->id)->placementOf($player_id);
-		return $placement === 'reserve' ? 'запас' : ($placement === 'forming' ? 'команда собирается' : 'основной состав');
+		return $placement === 'reserve' ? 'запас' : 'основной состав';
 	}
 
 	/**

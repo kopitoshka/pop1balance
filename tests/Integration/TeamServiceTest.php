@@ -193,7 +193,7 @@ class TeamServiceTest extends IntegrationTestCase {
 
 		$lineup = $this->app->tournaments->lineup($t->id);
 		self::assertSame([], $lineup->main_solo);
-		self::assertSame('forming', $lineup->placementOf($solo->id));
+		self::assertSame('main', $lineup->placementOf($solo->id), 'a team that is not full is in the lineup');
 	}
 
 	public function testSoloJoinAndLeave(): void {

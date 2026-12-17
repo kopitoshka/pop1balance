@@ -432,7 +432,7 @@
 		el.roster_hint.hidden = members.length >= teamSize();
 		el.roster_hint.textContent = 'Пока не хватает ' + (teamSize() - members.length) + ' '
 			+ plural(teamSize() - members.length, ['игрока', 'игроков', 'игроков'])
-			+ ', команда видна как «собирается».';
+			+ '.';
 		if (boot.can_transfer && !readonly() && members.length > 1) {
 			el.roster_hint.hidden = false;
 			el.roster_hint.textContent = (members.length < teamSize() ? el.roster_hint.textContent + ' ' : '')

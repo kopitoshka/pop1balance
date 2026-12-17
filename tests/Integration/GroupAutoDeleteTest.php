@@ -65,9 +65,7 @@ class GroupAutoDeleteTest extends IntegrationTestCase {
 			$bot . ' помощь',
 			'/help_level',
 			$bot . ' уровни',
-			'/tournaments',
-			'/info',
-			$bot . ' какие турниры?',
+			'/tournaments 1',
 			'/tournaments 1',
 			'/level',
 			'/level @vasya',
@@ -84,6 +82,43 @@ class GroupAutoDeleteTest extends IntegrationTestCase {
 		];
 		foreach ($cases as $text) {
 			$this->assertQueuedReplies($this->group($text === '/su' ? $this->owner : $vasya, $text), $text);
+		}
+	}
+
+	public function testTournamentListInAGroupIsNotQueued(): void {
+		$vasya = $this->player('vasya');
+		$bot = '@' . self::BOT_USERNAME;
+		// No active tournaments: «Сейчас активных турниров нет.»
+
+		foreach (['/tournaments', '/info', $bot . ' какие турниры?'] as $text) {
+			$ids = $this->group($vasya, $text);
+			self::assertNotSame([], $ids, $text);
+			foreach ($ids as $id) {
+				self::assertNotContains($id, $this->queued(), $text . ': the tournament list stays');
+			}
+		}
+		$this->openTournament();
+		$this->openTournament();
+		foreach (['/tournaments', '/info', $bot . ' какие турниры?', '/tournaments@' . self::BOT_USERNAME] as $text) {
+			$ids = $this->group($vasya, $text);
+			self::assertNotSame([], $ids, $text);
+			foreach ($ids as $id) {
+				self::assertNotContains($id, $this->queued(), $text . ': the tournament list stays');
+			}
+		}
+		// One tournament by number is still queued.
+		$this->assertQueuedReplies($this->group($vasya, '/tournaments 1'), '/tournaments N');
+	}
+
+	public function testMultiPartTournamentListInAGroupIsNotQueued(): void {
+		$vasya = $this->player('vasya');
+		for ($i = 0; $i < 60; $i++) {
+			$this->openTournament();
+		}
+		$ids = $this->group($vasya, '/tournaments');
+		self::assertGreaterThan(1, count($ids), 'the list spans several messages');
+		foreach ($ids as $id) {
+			self::assertNotContains($id, $this->queued(), 'every part of the list stays');
 		}
 	}
 

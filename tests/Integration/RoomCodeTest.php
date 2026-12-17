@@ -304,14 +304,14 @@ class RoomCodeTest extends IntegrationTestCase {
 
 		$suffix = 'Вы являетесь запасным. Ожидайте отдельного приглашения организатора.';
 		$expected = "🔔 Комната турнира «Субботний кубок» №" . $t->id . " открыта!\nКод комнаты: <code>ABCD12</code>\nОрганизатор: " . $this->owner->plainLabel() . "\nСтарт в ";
-		foreach ([$cap1, $mate1, $cap2, $mate2, $forming_cap] as $main) {
+		foreach ([$cap1, $mate1, $cap2, $mate2] as $main) {
 			$dms = $this->dmsTo($main);
 			self::assertCount(1, $dms, $main->username);
 			self::assertStringStartsWith($expected, $dms[0]['text']);
 			self::assertStringNotContainsString($suffix, $dms[0]['text'], $main->username . ' is not запас');
 			self::assertStringEndsWith(' МСК. Удачи!', $dms[0]['text']);
 		}
-		foreach ([$solo_main, $solo_marked, $this->app->players->find($third->team->captain_id), $this->app->players->find($third->members[1]->player_id)] as $reserve) {
+		foreach ([$solo_main, $solo_marked, $forming_cap, $this->app->players->find($third->team->captain_id), $this->app->players->find($third->members[1]->player_id)] as $reserve) {
 			$dms = $this->dmsTo($reserve);
 			self::assertCount(1, $dms, $reserve->username);
 			self::assertStringEndsWith(" МСК. Удачи!\n\n" . $suffix, $dms[0]['text'], $reserve->username . ' is запас');

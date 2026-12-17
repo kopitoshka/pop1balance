@@ -113,8 +113,9 @@ class RegistrationCloseTest extends IntegrationTestCase {
 		$t = $this->openTournament(2, null);
 		$this->toTwentyMinutesBefore();
 		$text = $this->app->cron()->groupNotice($t, 20);
-		self::assertStringContainsString('Регистрация уже закрыта', $text);
-		self::assertStringNotContainsString('Ещё можно успеть', $text);
+		self::assertStringNotContainsString('Регистрация', $text);
+		self::assertStringNotContainsString('успеть', $text);
+		self::assertStringStartsWith('⏰ Через 20 минут стартует турнир', $text);
 	}
 
 	public function testOrganizerCanAddWhenClosedButRegularCannot(): void {

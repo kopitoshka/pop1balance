@@ -68,13 +68,13 @@ class GroupNoticeTest extends IntegrationTestCase {
 		self::assertSame(1, $cron->run()['reminders']);
 		$sent = $this->sentByChat();
 		self::assertSame([self::CHAT_ID, self::SECOND, self::THIRD], array_keys($sent));
-		$expected = "⏰ Через час стартует турнир <b>Субботний кубок</b>!\n"
+		$expected = "⏰ Через 59 минут стартует турнир <b>Субботний кубок</b>!\n"
 			. "🗓 14.11.2026 ⏰ 19:00 МСК\n"
 			. "👥 Команды по 2 игрока\n"
 			. "⚖️ без ограничения по уровню\n"
-			. "🎟 Занято 1/24\n"
 			. "\n"
-			. 'Ещё можно успеть! Записаться соло или командой — у меня в личке 👇';
+			. "🙋 <b>Ищут команду:</b>\n"
+			. '<a href="https://t.me/solo">@solo</a>';
 		foreach ([self::CHAT_ID, self::SECOND, self::THIRD] as $chat_id) {
 			self::assertCount(1, $sent[$chat_id]);
 			$notice = $sent[$chat_id][0];
@@ -164,10 +164,60 @@ class GroupNoticeTest extends IntegrationTestCase {
 		$this->app->tournaments->closeRegistration($this->owner->id, $t->id);
 		$this->toHourBefore();
 		$this->app->cron()->run();
-		self::assertStringContainsString(
-			'Регистрация уже закрыта, но вопросы можно задать мне в личке 👇',
-			$this->sentByChat()[self::SECOND][0]['text'],
-		);
+		$text = $this->sentByChat()[self::SECOND][0]['text'];
+		self::assertStringNotContainsString('Регистрация', $text);
+		self::assertStringNotContainsString('успеть', $text);
+		self::assertStringStartsWith('⏰ Через 59 минут стартует турнир', $text);
+	}
+
+	public function testNoticeListsAllTeamsWithReserveAndSolo(): void {
+		$t = $this->openTournament(2, null, 2);
+		$cap = $this->player('cap');
+		$this->app->teams->createTeam($t->id, $cap->id, 'Первая', [$this->player('mate')->id]);
+		$late = $this->player('late_cap');
+		$this->app->teams->createTeam($t->id, $late->id, 'Опоздавшие');
+		$this->app->teams->joinSolo($t->id, $this->player('solo')->id);
+		$this->toHourBefore();
+		$this->http->reset();
+		$this->app->cron()->run();
+		$text = $this->sentByChat()[self::SECOND][0]['text'];
+		self::assertStringContainsString('<b>Первая</b>', $text);
+		self::assertStringContainsString('@cap', $text);
+		self::assertStringContainsString("⏳ <b>Запас:</b>", $text);
+		self::assertStringContainsString('<b>Опоздавшие</b>', $text, 'a team that is not full is listed too');
+		self::assertStringContainsString('@solo', $text);
+		self::assertStringNotContainsString('успеть', $text);
+		self::assertStringNotContainsString('егистрац', $text);
+	}
+
+	public function testLateNoticeTellsTheRealTimeLeft(): void {
+		$t = $this->openTournament(2, null);
+		$this->clock->advance('+5 days +3 hours +30 minutes'); // 30 min before 19:00 MSK
+		$this->http->reset();
+		$this->app->cron()->run();
+		$text = $this->sentByChat()[self::SECOND][0]['text'];
+		self::assertStringStartsWith('⏰ Через 30 минут стартует турнир', $text);
+		self::assertStringNotContainsString('час', $text);
+	}
+
+	public function testStartsInWording(): void {
+		$now = new \DateTimeImmutable('2026-11-14 15:00:00', new \DateTimeZone('UTC'));
+		$cases = [
+			'+60 minutes' => 'Через 1 час',
+			'+59 minutes' => 'Через 59 минут',
+			'+30 minutes' => 'Через 30 минут',
+			'+65 minutes' => 'Через 1 час 5 минут',
+			'+121 minutes' => 'Через 2 часа 1 минуту',
+			'+1 minute' => 'Через 1 минуту',
+			'+22 minutes' => 'Через 22 минуты',
+			'+30 seconds' => 'Меньше чем через минуту',
+			'+90 seconds' => 'Через 2 минуты',
+			'+0 seconds' => 'Прямо сейчас',
+			'-5 minutes' => 'Прямо сейчас',
+		];
+		foreach ($cases as $mod => $want) {
+			self::assertSame($want, \P1Bot\App\CronRunner::startsIn($now, $now->modify($mod)), $mod);
+		}
 	}
 
 	public function testBotRemovalAndRestrictionAreTracked(): void {

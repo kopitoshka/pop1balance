@@ -35,7 +35,7 @@ class OrganizerTeamsTotalsTest extends IntegrationTestCase {
 		return (string) end($parts);
 	}
 
-	public function testFooterCountsFullAndNotFullTeamsMainAndReservePlayers(): void {
+	public function testFooterCountsAllTeamsMainAndReservePlayers(): void {
 		// 2 places per team, 4 places in all: two full teams fit, the third full team is in запас.
 		$t = $this->openTournament(2, '3,3', 4);
 		$this->app->teams->createTeam($t->id, $this->player('cap1')->id, 'Первая', [$this->player('m1')->id]);
@@ -47,7 +47,7 @@ class OrganizerTeamsTotalsTest extends IntegrationTestCase {
 		[$text, $buttons] = $this->openList($t->id);
 		self::assertStringContainsString('Третья · запас', $text);
 		self::assertSame(
-			"Записано полных команд: 3\nЗаписано неполных команд: 1\nЗаписано игроков: 8 из 4\nСоло игроков: 1",
+			"Записано команд: 4\nЗаписано игроков: 8 из 4\nСоло игроков: 1",
 			self::footer($text),
 			$text,
 		);
@@ -60,7 +60,7 @@ class OrganizerTeamsTotalsTest extends IntegrationTestCase {
 		$this->app->teams->joinSolo($t->id, $this->player('solo')->id);
 		[$text] = $this->openList($t->id);
 		self::assertSame(
-			"Записано полных команд: 0\nЗаписано неполных команд: 1\nЗаписано игроков: 3 из 12\nСоло игроков: 1",
+			"Записано команд: 1\nЗаписано игроков: 3 из 12\nСоло игроков: 1",
 			self::footer($text),
 			$text,
 		);
@@ -91,7 +91,7 @@ class OrganizerTeamsTotalsTest extends IntegrationTestCase {
 		$edits = array_values(array_filter($this->http->sent('editMessageText'), fn (array $r): bool => $r['chat_id'] === self::OWNER_TG_ID));
 		self::assertCount(1, $edits, 'a solo sign-up changes only the footer, and the list is still edited');
 		self::assertSame(
-			"Записано полных команд: 0\nЗаписано неполных команд: 0\nЗаписано игроков: 1 из 20\nСоло игроков: 1",
+			"Записано команд: 0\nЗаписано игроков: 1 из 20\nСоло игроков: 1",
 			self::footer((string) $edits[0]['text']),
 		);
 	}
@@ -117,7 +117,7 @@ class OrganizerTeamsTotalsTest extends IntegrationTestCase {
 		self::assertStringContainsString('@s1</a>', $text);
 		self::assertStringNotContainsString('Запасных игроков', $text);
 		self::assertSame(
-			"Записано полных команд: 1\nЗаписано неполных команд: 0\nЗаписано игроков: 4 из 2\nСоло игроков: 2",
+			"Записано команд: 1\nЗаписано игроков: 4 из 2\nСоло игроков: 2",
 			self::footer($text),
 			$text,
 		);

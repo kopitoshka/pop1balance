@@ -460,17 +460,14 @@ class TournamentService {
 
 	public function lineup(int $tournament_id): Lineup {
 		$t = $this->get($tournament_id);
-		$registered = array_map(
+		// Every team counts, full or not, in the order the teams were created.
+		$all = $this->teams->listByTournament($t->id);
+		usort($all, static fn ($a, $b): int => [$a->created_at, $a->id] <=> [$b->created_at, $b->id]);
+		$entries = array_map(
 			fn ($team): TeamEntry => new TeamEntry($team, $this->teams->members($team->id)),
-			$this->teams->listRegistered($t->id),
+			$all,
 		);
-		$forming = [];
-		foreach ($this->teams->listByTournament($t->id) as $team) {
-			if (!$team->isRegistered()) {
-				$forming[] = new TeamEntry($team, $this->teams->members($team->id));
-			}
-		}
-		return Lineup::compute($t->max_players, $registered, $this->solos->listByTournament($t->id), $forming);
+		return Lineup::compute($t->max_players, $entries, $this->solos->listByTournament($t->id));
 	}
 
 	/**

@@ -73,15 +73,16 @@ class AnnouncementViewTest extends TestCase {
 		self::assertStringContainsString('⚖️ Макс. уровень: 7', $text);
 		self::assertStringContainsString('👥 Команды по 2 игрока', $text);
 		self::assertStringContainsString('🟢 Идёт регистрация', $text);
-		self::assertStringContainsString('🎟 Занято 4/4 · запас 3', $text);
+		self::assertStringContainsString('🎟 Занято 4/4 · запас 4', $text);
 		self::assertStringContainsString(
 			"<blockquote>A. <b>Bears</b> · lvl.6\n👑 <a href=\"https://t.me/p4\">@p4</a>, <a href=\"https://t.me/p5\">@p5</a>\n\nC. <b>Wolves</b> · lvl.6\n👑 <a href=\"https://t.me/p2\">@p2</a>, <a href=\"https://t.me/p3\">@p3</a></blockquote>",
 			$text,
 		);
 		self::assertStringNotContainsString('Команды:', $text);
 		self::assertStringNotContainsString('blockquote expandable', $text);
-		self::assertStringContainsString("⏳ <b>Запас:</b>\nB. <b>Late</b> · lvl.6\n👑 <a href=\"https://t.me/p6\">@p6</a>, <a href=\"https://t.me/p7\">@p7</a>\n🙋 Соло: <a href=\"https://t.me/p8\">@p8</a>", $text);
-		self::assertStringContainsString("🧩 <b>Собираются:</b>\n?. Forming · собирается 1/2 · lvl.3\n👑 <a href=\"https://t.me/p9\">@p9</a>", $text);
+		self::assertStringContainsString("⏳ <b>Запас:</b>\nB. <b>Late</b> · lvl.6\n👑 <a href=\"https://t.me/p6\">@p6</a>, <a href=\"https://t.me/p7\">@p7</a>\n?. <b>Forming</b> · lvl.3\n👑 <a href=\"https://t.me/p9\">@p9</a>\n🙋 Соло: <a href=\"https://t.me/p8\">@p8</a>", $text);
+		self::assertStringNotContainsString('Собираются', $text);
+		self::assertStringNotContainsString('собирается', $text);
 		self::assertDoesNotMatchRegularExpression('/БТР \(3\)/u', $text, 'individual player levels are not shown');
 		self::assertStringContainsString('в личке у @pop1_bot', $text);
 	}

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace P1Bot\App;
 
+use DateTimeImmutable;
 use P1Bot\Domain\Model\Tournament;
 use P1Bot\Domain\MoscowTime;
 use P1Bot\Domain\TournamentService;
@@ -163,25 +164,56 @@ class CronRunner {
 	}
 
 	/**
-		«Tournament in an hour / in N minutes» for every active group (HTML).
+		«Tournament starts in …» with the lineup, for every active group (HTML).
+		The time is the real time left until the start when the notice is sent, and there is no
+		reminder about registration.
 	*/
 	public function groupNotice(Tournament $t, int $minutes): string {
-		$lineup = $this->tournaments->lineup($t->id);
-		$when = $minutes === 60
-			? 'Через час'
-			: sprintf('Через %d %s', $minutes, RuPlural::choose($minutes, ['минуту', 'минуты', 'минут']));
+		unset($minutes);
 		$lines = [
-			sprintf('⏰ %s стартует турнир %s!', $when, Html::b($t->title)),
+			sprintf('⏰ %s стартует турнир %s!', self::startsIn($this->clock->now(), $t->starts_at), Html::b($t->title)),
 			'🗓 ' . MoscowTime::format($t->starts_at, 'd.m.Y ⏰ H:i'),
 			sprintf('👥 Команды по %d %s', $t->team_size, RuPlural::choose($t->team_size, ['игроку', 'игрока', 'игроков'])),
 			'⚖️ ' . Html::e($t->levelLabel()),
-			sprintf('🎟 Занято %d/%d', $lineup->occupied(), $t->max_players),
-			'',
-			$this->tournaments->isUserRegistrationOpen($t)
-				? 'Ещё можно успеть! Записаться соло или командой — у меня в личке 👇'
-				: 'Регистрация уже закрыта, но вопросы можно задать мне в личке 👇',
 		];
-		return implode("\n", $lines);
+		$lineup = $this->announcer->lineupText($t);
+		if ($lineup !== '') {
+			$lines[] = '';
+			$lines[] = $lineup;
+		}
+		$text = implode("\n", $lines);
+		if (mb_strlen($text) > 4000) {
+			// Too long for one message: the lineup is left out, the full one is in /tournaments N.
+			$hint = '<i>Полный состав: /tournaments ' . (int) ($t->number ?? $t->id) . '</i>';
+			$text = implode("\n", array_slice($lines, 0, 5)) . ($lineup !== '' ? "\n" . $hint : '');
+		}
+		return $text;
+	}
+
+	/**
+		«Через 1 час», «Через 59 минут», «Через 1 час 5 минут», «Через 1 минуту»,
+		«Меньше чем через минуту» (under a minute), «Прямо сейчас» (start reached).
+		Minutes are rounded up, so «через 30 минут» never means more than 30.
+	*/
+	public static function startsIn(DateTimeImmutable $now, DateTimeImmutable $starts_at): string {
+		$seconds = $starts_at->getTimestamp() - $now->getTimestamp();
+		if ($seconds <= 0) {
+			return 'Прямо сейчас';
+		}
+		if ($seconds < 60) {
+			return 'Меньше чем через минуту';
+		}
+		$total = (int) ceil($seconds / 60);
+		$hours = intdiv($total, 60);
+		$mins = $total % 60;
+		$parts = [];
+		if ($hours > 0) {
+			$parts[] = $hours . ' ' . RuPlural::choose($hours, ['час', 'часа', 'часов']);
+		}
+		if ($mins > 0 || $hours === 0) {
+			$parts[] = $mins . ' ' . RuPlural::choose($mins, ['минуту', 'минуты', 'минут']);
+		}
+		return 'Через ' . implode(' ', $parts);
 	}
 
 	/**

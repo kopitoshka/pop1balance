@@ -26,7 +26,7 @@ use Throwable;
 	The room code of a tournament: when it may be sent, who gets it, the texts, the queue.
 
 	The organizer (anyone who manages the tournament) sends a 6-character code. Everyone in the
-	tournament gets it by DM: members of every team (full, forming, запас) and every solo player
+	tournament gets it by DM: members of every team (full or not, запас too) and every solo player
 	(main, запас and marked «Запасной»), each once. Players who are запас get one more line.
 	People without a Telegram account, or who never started the bot, cannot get it and are listed
 	for the organizer.
