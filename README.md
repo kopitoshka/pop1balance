@@ -490,7 +490,7 @@ Inline buttons also use that id, so old buttons stay correct.
 «🔑 Отправить код» (organizer, owner, su) sits in the private tournament card and in the «👥 Команды» list. It opens the Mini App popup
 `room.html` (same initData/ctx token as the team and solo forms); the code is exactly 6 chars `[A-Z0-9]`, always sent uppercase.
 The window opens `ROOM_CODE_SEND_BEFORE_MINUTES` (60) before the start and lasts until FINISHED/CANCELLED; before it the button answers with an alert.
-Recipients are all team members (full, forming, запас) and all solo players, deduplicated; запас players get an extra line.
+Recipients are all team members (full or not, запас too) and all solo players, deduplicated; запас players get an extra line.
 Delivery is queued in `room_code_deliveries` and sent in batches of `ROOM_CODE_BATCH_SIZE` (25) no faster than one batch per
 `ROOM_CODE_BATCH_PAUSE_MS` (1000); the webapp request is answered first, leftovers (or a Telegram 429) are finished by `bin/cron.php`.
 Every send is logged in `room_code_sends`; the organizer gets «Код отправлен: N из M.» + «Не дошло: …».
